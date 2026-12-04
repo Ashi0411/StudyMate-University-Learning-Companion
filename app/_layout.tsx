@@ -74,7 +74,9 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)/login" options={{ title: 'Login' }} />
         <Stack.Screen name="(auth)/register" options={{ title: 'Register' }} />
-        <Stack.Screen name="gpa" options={{ title: 'GPA Calculator' }} />
+        <Stack.Screen name="gpa" options={{ title: 'Academic Results' }} />
+        <Stack.Screen name="semester/[year]/[term]" options={{ title: 'Semester' }} />
+        <Stack.Screen name="module/[id]" options={{ title: 'Module' }} />
         <Stack.Screen name="timetable" options={{ title: 'Timetable' }} />
         <Stack.Screen name="english-planner" options={{ title: 'English Learning Planner' }} />
         <Stack.Screen name="learning-planner" options={{ title: 'AI Learning Planner' }} />

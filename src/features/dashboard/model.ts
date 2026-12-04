@@ -1,10 +1,5 @@
 export const studentName: string | null = null;
 
-export const academicRecord = {
-  cgpa: null as number | null,
-  semesterGpa: null as number | null,
-};
-
 export function greetingFor(date: Date) {
   const hour = date.getHours();
   if (hour < 12) return 'Good morning';

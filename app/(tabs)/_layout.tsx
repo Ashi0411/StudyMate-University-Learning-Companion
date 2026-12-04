@@ -6,7 +6,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 
 const tabIcons = {
   index: { ios: 'house.fill', android: 'home', web: 'home' },
-  planner: { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' },
+  planner: { ios: 'graduationcap', android: 'school', web: 'school' },
   notes: { ios: 'note.text', android: 'description', web: 'description' },
   assistant: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   more: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' },
@@ -44,7 +44,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="planner"
         options={{
-          title: 'Planner',
+          title: 'Academics',
           tabBarIcon: ({ color }) => <TabIcon name="planner" color={color} />,
         }}
       />

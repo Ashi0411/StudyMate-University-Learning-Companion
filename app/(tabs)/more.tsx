@@ -8,7 +8,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 const links = [
   { href: '/login', label: 'Login' },
   { href: '/register', label: 'Register' },
-  { href: '/gpa', label: 'GPA Calculator' },
+  { href: '/gpa', label: 'Academic Results' },
   { href: '/timetable', label: 'Timetable' },
   { href: '/english-planner', label: 'English Learning Planner' },
   { href: '/learning-planner', label: 'AI Learning Planner' },

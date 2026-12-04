@@ -1,5 +1,5 @@
-import { PlannerScreen } from '@/features/planner/PlannerScreen';
+import { AcademicsScreen } from '@/features/academics/AcademicsScreen';
 
 export default function PlannerRoute() {
-  return <PlannerScreen />;
+  return <AcademicsScreen />;
 }

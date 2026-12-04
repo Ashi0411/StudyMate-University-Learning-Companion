@@ -3,6 +3,11 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { moduleHref, semesterHref } from '@/features/academics/AcademicsScreen';
+import { LectureProgress } from '@/features/academics/parts';
+import { academicSummary, formatCredits, formatGpa, formatPercent, weightedGpa, modulesInSemester } from '@/features/academics/records';
+import { useAcademicRecord } from '@/features/academics/store';
+import { academicSemesters, academicYears, semesterLabel } from '@/features/academics/types';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -10,56 +15,21 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
-import { parseDateKey, priorityLabel, taskProgress, tasksInWeek, tasksOnDate, upcomingTasks } from '@/features/planner/schedule';
-import { setStudyTaskCompleted, useStudyTasks } from '@/features/planner/taskStore';
-
-import { academicRecord, formatToday, greetingFor, studentName } from './model';
-
-const actions = [
-  {
-    label: 'Create study plan',
-    href: '/planner',
-    icon: { ios: 'list.bullet', android: 'checklist', web: 'checklist' },
-  },
-  {
-    label: 'Add study session',
-    href: '/planner',
-    icon: { ios: 'plus.circle.fill', android: 'add_task', web: 'add_task' },
-  },
-  {
-    label: 'Add exam',
-    href: '/planner',
-    icon: { ios: 'calendar.badge.plus', android: 'edit_calendar', web: 'edit_calendar' },
-  },
-  {
-    label: 'Open lecture notes',
-    href: '/notes',
-    icon: { ios: 'note.text', android: 'description', web: 'description' },
-  },
-  {
-    label: 'GPA calculator',
-    href: '/gpa',
-    icon: { ios: 'chart.bar.fill', android: 'calculate', web: 'calculate' },
-  },
-] as const;
+import { formatToday, greetingFor, studentName } from './model';
 
 export function DashboardScreen() {
   const { colors } = useAppTheme();
-  const { tasks, ready } = useStudyTasks();
+  const { record, ready, error } = useAcademicRecord();
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     setNow(new Date());
   }, []);
 
-  const todayTasks = now ? tasksOnDate(tasks, now) : [];
-  const weekTasks = now ? tasksInWeek(tasks, now) : [];
-  const comingUp = now ? upcomingTasks(tasks, now).slice(0, 4) : [];
-  const progress = taskProgress(todayTasks);
-  const weekProgress = taskProgress(weekTasks);
+  const summary = academicSummary(record.modules);
+  const recent = record.activities.slice(0, 5);
   const greeting = now ? greetingFor(now) : 'Hello';
   const dateLabel = now ? formatToday(now) : 'Today';
-  const nameLabel = studentName ?? 'Add your name';
 
   return (
     <ScreenContainer edges={['top', 'left', 'right']}>
@@ -79,166 +49,134 @@ export function DashboardScreen() {
             size={28}
           />
           <AppText variant="caption" style={{ color: colors.primary }}>
-            {nameLabel}
+            {studentName ?? 'Add your name'}
           </AppText>
         </Pressable>
       </View>
 
+      {error ? (
+        <Card>
+          <AppText tone="secondary">{error}</AppText>
+        </Card>
+      ) : null}
+
       <View style={styles.grid}>
         <SummaryCard
           icon={{ ios: 'graduationcap', android: 'school', web: 'school' }}
-          label="Current CGPA"
-          value={academicRecord.cgpa === null ? '—' : academicRecord.cgpa.toFixed(2)}
-          detail={academicRecord.cgpa === null ? 'Not recorded' : 'Overall'}
+          label="Overall CGPA"
+          value={!ready ? '—' : formatGpa(summary.cgpa)}
+          detail={!ready ? 'Loading' : summary.cgpa === null ? 'No results yet' : `${summary.gradedCount} graded modules`}
         />
         <SummaryCard
           icon={{ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }}
-          label="Semester GPA"
-          value={academicRecord.semesterGpa === null ? '—' : academicRecord.semesterGpa.toFixed(2)}
-          detail={academicRecord.semesterGpa === null ? 'Not recorded' : 'This semester'}
+          label="Completed credits"
+          value={!ready ? '—' : summary.gradedCount === 0 ? '—' : formatCredits(summary.completedCredits)}
+          detail={!ready ? 'Loading' : summary.gradedCount === 0 ? 'No graded modules' : 'Credits with a grade'}
+        />
+        <SummaryCard
+          icon={{ ios: 'list.bullet', android: 'checklist', web: 'checklist' }}
+          label="Modules"
+          value={!ready ? '—' : String(summary.moduleCount)}
+          detail={!ready ? 'Loading' : summary.moduleCount === 0 ? 'None added' : 'Across all semesters'}
         />
         <SummaryCard
           icon={{ ios: 'chart.pie.fill', android: 'pie_chart', web: 'pie_chart' }}
-          label="Study progress"
-          value={!ready || progress.ratio === null ? '—' : `${Math.round(progress.ratio * 100)}%`}
-          detail={!ready ? 'Loading' : progress.ratio === null ? 'No tasks yet' : 'Completed today'}
+          label="Lecture progress"
+          value={!ready ? '—' : formatPercent(summary.lectures.ratio)}
+          detail={
+            !ready
+              ? 'Loading'
+              : summary.lectures.total === 0
+                ? 'No lectures yet'
+                : `${summary.lectures.read} of ${summary.lectures.total} read`
+          }
         />
-        <SummaryCard
-          icon={{ ios: 'calendar', android: 'event', web: 'event' }}
-          label="Upcoming study"
-          value={!ready || !now ? '—' : String(upcomingTasks(tasks, now).length)}
-          detail={!ready || !now ? 'Loading' : comingUp.length === 0 ? 'Nothing ahead' : 'Pending sessions'}
-        />
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeading}>
-          <AppText variant="heading" accessibilityRole="header">
-            Today's study schedule
-          </AppText>
-          <Button label="Open planner" variant="secondary" onPress={() => router.push('/planner')} />
-        </View>
-        {!ready || !now ? (
-          <Card>
-            <AppText variant="label">Loading today’s plan</AppText>
-            <AppText tone="secondary">Your saved study tasks will appear here.</AppText>
-          </Card>
-        ) : todayTasks.length === 0 ? (
-          <Card>
-            <AppText variant="label">No sessions today</AppText>
-            <AppText tone="secondary">
-              Study tasks you add in the planner will show the subject, time, and priority here.
-            </AppText>
-          </Card>
-        ) : (
-          todayTasks.map((task) => (
-            <Card key={task.id} style={task.completed ? { opacity: 0.72 } : undefined}>
-              <AppText variant="label" tone={task.completed ? 'secondary' : 'default'}>
-                {task.title}
-              </AppText>
-              <AppText tone="secondary">
-                {task.subject} · {task.startTime}–{task.endTime} · {priorityLabel(task.priority)} ·{' '}
-                {task.completed ? 'Completed' : 'Pending'}
-              </AppText>
-              <Button
-                label={task.completed ? 'Reopen' : `Mark ${task.title} complete`}
-                variant="secondary"
-                onPress={() => setStudyTaskCompleted(task.id, !task.completed)}
-              />
-            </Card>
-          ))
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeading}>
-          <AppText variant="heading" accessibilityRole="header">
-            Upcoming study
-          </AppText>
-          <Button label="Open planner" variant="secondary" onPress={() => router.push('/planner')} />
-        </View>
-        {!ready || !now ? (
-          <Card>
-            <AppText variant="label">Loading upcoming study</AppText>
-          </Card>
-        ) : comingUp.length === 0 ? (
-          <Card>
-            <AppText variant="label">No upcoming study</AppText>
-            <AppText tone="secondary">Pending tasks scheduled after today will be listed here.</AppText>
-          </Card>
-        ) : (
-          comingUp.map((task) => (
-            <Card key={task.id}>
-              <AppText variant="label">{task.title}</AppText>
-              <AppText tone="secondary">
-                {task.subject} · {formatToday(parseDateKey(task.date))} · {task.startTime}–{task.endTime} ·{' '}
-                {priorityLabel(task.priority)}
-              </AppText>
-            </Card>
-          ))
-        )}
       </View>
 
       <Card>
         <AppText variant="heading" accessibilityRole="header">
-          Study progress
+          Lecture reading
         </AppText>
-        <ProgressRow
-          label="Daily task completion"
-          value={!ready ? 'Loading' : progress.total === 0 ? 'No sessions today' : `${progress.completed} of ${progress.total}`}
-        />
-        <ProgressRow
-          label="Weekly study progress"
-          value={
-            !ready
-              ? 'Loading'
-              : weekProgress.total === 0
-                ? 'No study tasks this week'
-                : `${weekProgress.completed} of ${weekProgress.total} completed`
-          }
-        />
-        <ProgressRow
-          label="Completed versus pending"
-          value={!ready ? 'Loading' : progress.total === 0 ? 'No tasks yet' : `${progress.completed} completed · ${progress.pending} pending`}
-        />
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Today's study completion"
-          accessibilityValue={
-            progress.ratio === null
-              ? undefined
-              : { min: 0, max: 100, now: Math.round(progress.ratio * 100) }
-          }
-          style={[styles.track, { backgroundColor: colors.border }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                backgroundColor: colors.primary,
-                width: progress.ratio === null ? '0%' : `${Math.round(progress.ratio * 100)}%`,
-              },
-            ]}
-          />
-        </View>
+        {!ready ? <AppText tone="secondary">Loading lecture progress.</AppText> : <LectureProgress lectures={record.modules.flatMap((module) => module.lectures)} />}
       </Card>
 
       <View style={styles.section}>
+        <View style={styles.sectionHeading}>
+          <AppText variant="heading" accessibilityRole="header">
+            Recent academic activity
+          </AppText>
+          <Button label="Open results" variant="secondary" onPress={() => router.push('/gpa')} />
+        </View>
+        {!ready ? (
+          <Card>
+            <AppText variant="label">Loading activity</AppText>
+          </Card>
+        ) : recent.length === 0 ? (
+          <Card>
+            <AppText variant="label">No academic activity yet</AppText>
+            <AppText tone="secondary">Modules, lectures, and grades you add will appear here.</AppText>
+          </Card>
+        ) : (
+          recent.map((activity) => {
+            const linked = activity.moduleId ? record.modules.some((module) => module.id === activity.moduleId) : false;
+            return (
+              <Card
+                key={activity.id}
+                onPress={linked && activity.moduleId ? () => router.push(moduleHref(activity.moduleId as string)) : undefined}>
+                <AppText variant="label">{activity.summary}</AppText>
+                <AppText tone="secondary">
+                  {semesterLabel(activity.year, activity.semester)}
+                  {now ? ` · ${formatActivityTime(activity.at)}` : ''}
+                </AppText>
+              </Card>
+            );
+          })
+        )}
+      </View>
+
+      <View style={styles.section}>
         <AppText variant="heading" accessibilityRole="header">
-          Quick actions
+          Years 1–4
         </AppText>
-        {actions.map((action) => (
-          <Card key={action.label} onPress={() => router.push(action.href)} style={styles.action}>
-            <View style={styles.actionRow}>
-              <View style={[styles.iconWell, { backgroundColor: colors.background }]}>
-                <SymbolView name={action.icon} tintColor={colors.primary} size={22} />
-              </View>
-              <AppText variant="label">{action.label}</AppText>
-            </View>
+        {academicYears.map((year) => (
+          <Card key={year}>
+            <AppText variant="label">Year {year}</AppText>
+            {academicSemesters.map((semester) => {
+              const modules = modulesInSemester(record.modules, year, semester);
+              const gpa = weightedGpa(modules);
+              return (
+                <View key={semester} style={styles.semesterRow}>
+                  <View style={styles.semesterCopy}>
+                    <AppText variant="label">Semester {semester}</AppText>
+                    <AppText variant="caption" tone="secondary">
+                      {!ready
+                        ? 'Loading'
+                        : modules.length === 0
+                          ? 'No modules yet'
+                          : `${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · GPA ${formatGpa(gpa)}`}
+                    </AppText>
+                  </View>
+                  <Button
+                    label={`Open Year ${year} Semester ${semester}`}
+                    variant="secondary"
+                    onPress={() => router.push(semesterHref(year, semester))}
+                    style={styles.open}
+                  />
+                </View>
+              );
+            })}
           </Card>
         ))}
+        <Button label="Open all academic years" variant="secondary" onPress={() => router.push('/planner')} />
       </View>
     </ScreenContainer>
   );
+}
+
+function formatActivityTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function SummaryCard({
@@ -247,7 +185,11 @@ function SummaryCard({
   value,
   detail,
 }: {
-  icon: { ios: 'graduationcap' | 'chart.bar.fill' | 'chart.pie.fill' | 'calendar'; android: 'school' | 'bar_chart' | 'pie_chart' | 'event'; web: 'school' | 'bar_chart' | 'pie_chart' | 'event' };
+  icon: {
+    ios: 'graduationcap' | 'chart.bar.fill' | 'list.bullet' | 'chart.pie.fill';
+    android: 'school' | 'bar_chart' | 'checklist' | 'pie_chart';
+    web: 'school' | 'bar_chart' | 'checklist' | 'pie_chart';
+  };
   label: string;
   value: string;
   detail: string;
@@ -267,15 +209,6 @@ function SummaryCard({
         {detail}
       </AppText>
     </Card>
-  );
-}
-
-function ProgressRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.progressRow}>
-      <AppText variant="label">{label}</AppText>
-      <AppText tone="secondary">{value}</AppText>
-    </View>
   );
 }
 
@@ -310,12 +243,6 @@ const styles = StyleSheet.create({
     flexBasis: '46%',
     minWidth: 140,
   },
-  section: {
-    gap: spacing.md,
-  },
-  sectionHeading: {
-    gap: spacing.sm,
-  },
   iconWell: {
     width: 40,
     height: 40,
@@ -323,24 +250,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  track: {
-    height: 8,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
+  section: {
+    gap: spacing.md,
   },
-  fill: {
-    height: '100%',
+  sectionHeading: {
+    gap: spacing.sm,
   },
-  progressRow: {
+  semesterRow: {
+    gap: spacing.sm,
+  },
+  semesterCopy: {
     gap: spacing.xs,
   },
-  action: {
-    minHeight: control.minHeight,
-    justifyContent: 'center',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  open: {
+    alignSelf: 'flex-start',
   },
 });
