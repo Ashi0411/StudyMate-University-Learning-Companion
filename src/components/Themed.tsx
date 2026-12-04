@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useAppTheme } from '@/hooks/useAppTheme';
 
 type ThemeProps = {
   lightColor?: string;
@@ -24,7 +24,7 @@ export function useThemeColor(
   props: { light?: string; dark?: string },
   colorName: keyof typeof Colors.light & keyof typeof Colors.dark
 ) {
-  const theme = useColorScheme();
+  const { scheme: theme } = useAppTheme();
   const colorFromProps = props[theme];
 
   if (colorFromProps) {

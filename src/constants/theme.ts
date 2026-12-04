@@ -40,6 +40,18 @@ const cardShadow: ViewStyle = Platform.select({
   default: { boxShadow: '0px 8px 24px rgba(76, 29, 149, 0.08)' },
 }) ?? {};
 
+const buttonShadow: ViewStyle = Platform.select({
+  ios: {
+    shadowColor: '#6D28D9',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+  },
+  android: { elevation: 2 },
+  default: { boxShadow: '0px 8px 16px rgba(109, 40, 217, 0.16)' },
+}) ?? {};
+
 export const shadows = {
   card: cardShadow,
+  button: buttonShadow,
 } as const;

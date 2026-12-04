@@ -28,7 +28,7 @@ const dark = {
   background: '#120D20',
   surface: '#211735',
   border: '#3D2E58',
-  primary: '#6D28D9',
+  primary: '#7C3AED',
   onPrimary: '#FFFFFF',
   tint: '#8B5CF6',
   tabIconDefault: '#A78BFA',

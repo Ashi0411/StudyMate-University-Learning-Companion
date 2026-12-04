@@ -1,7 +1,11 @@
 import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { setAppearance, useAppearance, type AppearanceScheme } from '@/features/appearance/store';
 
 export function useAppTheme() {
-  const scheme = useColorScheme();
-  return { scheme, colors: Colors[scheme] };
+  const scheme = useAppearance();
+  return {
+    scheme,
+    colors: Colors[scheme],
+    setScheme: (next: AppearanceScheme) => setAppearance(next),
+  };
 }

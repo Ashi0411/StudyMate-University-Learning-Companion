@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { control, radius, spacing } from '@/constants/theme';
+import { control, radius, shadows, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 type ButtonProps = Omit<PressableProps, 'style' | 'children' | 'accessibilityLabel'> & {
@@ -30,7 +30,7 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
-  const { colors } = useAppTheme();
+  const { scheme, colors } = useAppTheme();
   const primary = variant === 'primary';
   const compact = size === 'compact';
   const inactive = Boolean(disabled || loading);
@@ -45,10 +45,11 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compact : null,
+        primary && scheme === 'light' && !inactive ? shadows.button : null,
         {
           backgroundColor: primary ? colors.primary : colors.muted,
           borderColor: primary ? colors.primary : colors.border,
-          opacity: disabled ? 0.5 : pressed && !loading ? 0.85 : 1,
+          opacity: disabled ? 0.5 : pressed && !loading ? 0.92 : 1,
         },
         style,
       ]}>
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   compact: {
     minHeight: 36,
     alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
   },
 });
