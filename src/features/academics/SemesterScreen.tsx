@@ -130,8 +130,8 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
               <View style={styles.moduleTop}>
                 <View style={styles.moduleCopy}>
                   {module.code ? (
-                    <View style={[styles.code, { backgroundColor: colors.muted }]}>
-                      <AppText variant="caption" style={{ color: colors.primary }}>
+                    <View style={[styles.code, { backgroundColor: colors.sky }]}>
+                      <AppText variant="caption" style={{ color: colors.skyInk }}>
                         {module.code}
                       </AppText>
                     </View>
@@ -142,8 +142,8 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
                     {module.grade ? ` · Grade point ${formatGradePoint(module.grade)}` : ' · No grade yet'}
                   </AppText>
                 </View>
-                <View style={[styles.grade, { backgroundColor: module.grade ? colors.muted : colors.neutralSoft }]}>
-                  <AppText variant="label" style={{ color: module.grade ? colors.primary : colors.neutral }}>
+                <View style={[styles.grade, { backgroundColor: module.grade ? colors.lilac : colors.lemon }]}>
+                  <AppText variant="label" style={{ color: module.grade ? colors.lilacInk : colors.lemonInk }}>
                     {module.grade ?? '—'}
                   </AppText>
                 </View>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   grade: {
     minWidth: 48,
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,

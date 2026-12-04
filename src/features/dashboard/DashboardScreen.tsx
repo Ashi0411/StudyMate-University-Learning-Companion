@@ -46,17 +46,17 @@ export function DashboardScreen() {
           accessibilityRole="button"
           accessibilityLabel={active ? `${active.name}, open profile` : 'Open profile'}
           onPress={() => router.push('/more')}
-          style={[styles.profile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          style={[styles.profile, { backgroundColor: colors.sky, borderColor: colors.sky }]}>
           {active?.photo ? (
             <Image accessibilityIgnoresInvertColors source={{ uri: active.photo }} style={styles.profilePhoto} />
           ) : (
             <SymbolView
               name={{ ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' }}
-              tintColor={colors.primary}
+              tintColor={colors.skyInk}
               size={28}
             />
           )}
-          <AppText variant="caption" numberOfLines={2} style={{ color: colors.primary }}>
+          <AppText variant="caption" numberOfLines={2} style={{ color: colors.skyInk }}>
             {active?.name ?? 'Profile'}
           </AppText>
         </Pressable>
@@ -77,12 +77,14 @@ export function DashboardScreen() {
       <View style={styles.grid}>
         <SummaryCard
           icon={{ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }}
+          well="mint"
           label="Completed credits"
           value={!ready ? '—' : summary.gradedCount === 0 ? '—' : formatCredits(summary.completedCredits)}
           detail={!ready ? 'Loading' : summary.gradedCount === 0 ? 'No graded modules' : 'Credits with a grade'}
         />
         <SummaryCard
           icon={{ ios: 'list.bullet', android: 'checklist', web: 'checklist' }}
+          well="lemon"
           label="Total modules"
           value={!ready ? '—' : String(summary.moduleCount)}
           detail={!ready ? 'Loading' : summary.moduleCount === 0 ? 'None added' : `${summary.gradedCount} graded`}
@@ -180,6 +182,7 @@ function formatActivityTime(value: string) {
 
 function SummaryCard({
   icon,
+  well,
   label,
   value,
   detail,
@@ -189,16 +192,19 @@ function SummaryCard({
     android: 'bar_chart' | 'checklist';
     web: 'bar_chart' | 'checklist';
   };
+  well: 'mint' | 'lemon';
   label: string;
   value: string;
   detail: string;
 }) {
   const { colors } = useAppTheme();
+  const backgroundColor = well === 'mint' ? colors.mint : colors.lemon;
+  const tintColor = well === 'mint' ? colors.mintInk : colors.lemonInk;
 
   return (
     <Card style={styles.summaryCard}>
-      <View style={[styles.iconWell, { backgroundColor: colors.muted }]}>
-        <SymbolView name={icon} tintColor={colors.primary} size={22} />
+      <View style={[styles.iconWell, { backgroundColor }]}>
+        <SymbolView name={icon} tintColor={tintColor} size={22} />
       </View>
       <AppText variant="caption" tone="secondary">
         {label}
@@ -231,7 +237,7 @@ const styles = StyleSheet.create({
     minHeight: control.minHeight,
     maxWidth: 112,
     borderWidth: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     alignItems: 'center',
@@ -254,9 +260,9 @@ const styles = StyleSheet.create({
     minWidth: 140,
   },
   iconWell: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

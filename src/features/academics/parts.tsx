@@ -199,12 +199,12 @@ function ProgressTrack({ ratio }: { ratio: number | null }) {
       accessibilityRole="progressbar"
       accessibilityLabel="Lecture reading progress"
       accessibilityValue={ratio === null ? undefined : { min: 0, max: 100, now: Math.round(ratio * 100) }}
-      style={[styles.track, { backgroundColor: colors.muted }]}>
+        style={[styles.track, { backgroundColor: colors.lilac }]}>
       <View
         style={[
           styles.fill,
           {
-            backgroundColor: colors.accent,
+            backgroundColor: colors.lilacInk,
             width: ratio === null ? '0%' : `${Math.round(ratio * 100)}%`,
           },
         ]}

@@ -10,9 +10,9 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
+  sm: 12,
+  md: 18,
+  lg: 26,
   pill: 999,
 } as const;
 
@@ -31,13 +31,13 @@ export const control = {
 
 const cardShadow: ViewStyle = Platform.select({
   ios: {
-    shadowColor: '#4C1D95',
-    shadowOffset: { width: 0, height: 8 },
+    shadowColor: '#6B5B8A',
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
-    shadowRadius: 18,
+    shadowRadius: 20,
   },
   android: { elevation: 2 },
-  default: { boxShadow: '0px 8px 24px rgba(76, 29, 149, 0.08)' },
+  default: { boxShadow: '0px 10px 24px rgba(107, 91, 138, 0.1)' },
 }) ?? {};
 
 const buttonShadow: ViewStyle = Platform.select({

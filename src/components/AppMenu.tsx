@@ -37,11 +37,11 @@ export function AppMenu() {
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.trigger,
-          { backgroundColor: pressed ? colors.muted : colors.surface, borderColor: colors.border },
+          { backgroundColor: pressed ? colors.sky : colors.lilac, borderColor: colors.lilac },
         ]}>
-        <View style={[styles.bar, { backgroundColor: colors.primary }]} />
-        <View style={[styles.bar, styles.barShort, { backgroundColor: colors.accent }]} />
-        <View style={[styles.bar, { backgroundColor: colors.primary }]} />
+        <View style={[styles.bar, { backgroundColor: colors.lilacInk }]} />
+        <View style={[styles.bar, styles.barShort, { backgroundColor: colors.mintInk }]} />
+        <View style={[styles.bar, { backgroundColor: colors.lilacInk }]} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -68,8 +68,10 @@ export function AppMenu() {
 
             <ScrollView style={styles.menuScroll} contentContainerStyle={styles.menuContent} keyboardShouldPersistTaps="handled">
               <View style={styles.links}>
-                {destinations.map((item) => {
+                {destinations.map((item, index) => {
                   const selected = pathname === item.href || (item.href === '/' && pathname === '/index');
+                  const well = [colors.lilac, colors.mint, colors.lemon, colors.sky, colors.mint][index] ?? colors.lilac;
+                  const ink = [colors.lilacInk, colors.mintInk, colors.lemonInk, colors.skyInk, colors.mintInk][index] ?? colors.lilacInk;
                   return (
                     <Pressable
                       key={item.label}
@@ -83,8 +85,10 @@ export function AppMenu() {
                           borderColor: selected ? colors.border : 'transparent',
                         },
                       ]}>
-                      <SymbolView name={item.icon} tintColor={selected ? colors.primary : colors.textSecondary} size={22} />
-                      <AppText variant="label" style={{ color: selected ? colors.primary : colors.text }}>
+                      <View style={[styles.iconBubble, { backgroundColor: well }]}>
+                        <SymbolView name={item.icon} tintColor={ink} size={18} />
+                      </View>
+                      <AppText variant="label" style={{ color: selected ? colors.lilacInk : colors.text }}>
                         {item.label}
                       </AppText>
                     </Pressable>
@@ -138,7 +142,7 @@ const styles = StyleSheet.create({
     width: control.minHeight,
     height: control.minHeight,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'flex-start',
     justifyContent: 'center',
     gap: 5,
@@ -201,6 +205,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  iconBubble: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuScroll: {
     flex: 1,

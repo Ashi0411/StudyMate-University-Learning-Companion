@@ -31,10 +31,10 @@ html, body, #root {
   height: 100%;
 }
 body {
-  background-color: #F7F5FF;
+  background-color: #F4EEF8;
 }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #120D20;
+    background-color: #171221;
   }
 }`;

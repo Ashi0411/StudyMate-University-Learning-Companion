@@ -72,7 +72,7 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     minHeight: control.minHeight,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
     flexDirection: 'row',
