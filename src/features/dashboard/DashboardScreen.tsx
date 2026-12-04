@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { moduleHref, semesterHref } from '@/features/academics/AcademicsScreen';
 import { LectureProgress } from '@/features/academics/parts';
-import { academicSummary, formatCredits, formatGpa, formatPercent, weightedGpa, modulesInSemester } from '@/features/academics/records';
+import { academicSummary, formatCredits, formatGpa, weightedGpa, modulesInSemester } from '@/features/academics/records';
 import { useAcademicRecord } from '@/features/academics/store';
 import { academicSemesters, academicYears, semesterLabel } from '@/features/academics/types';
 import { AppText } from '@/components/AppText';
@@ -72,24 +72,6 @@ export function DashboardScreen() {
           label="Completed credits"
           value={!ready ? '—' : summary.gradedCount === 0 ? '—' : formatCredits(summary.completedCredits)}
           detail={!ready ? 'Loading' : summary.gradedCount === 0 ? 'No graded modules' : 'Credits with a grade'}
-        />
-        <SummaryCard
-          icon={{ ios: 'list.bullet', android: 'checklist', web: 'checklist' }}
-          label="Modules"
-          value={!ready ? '—' : String(summary.moduleCount)}
-          detail={!ready ? 'Loading' : summary.moduleCount === 0 ? 'None added' : 'Across all semesters'}
-        />
-        <SummaryCard
-          icon={{ ios: 'chart.pie.fill', android: 'pie_chart', web: 'pie_chart' }}
-          label="Lecture progress"
-          value={!ready ? '—' : formatPercent(summary.lectures.ratio)}
-          detail={
-            !ready
-              ? 'Loading'
-              : summary.lectures.total === 0
-                ? 'No lectures yet'
-                : `${summary.lectures.read} of ${summary.lectures.total} read`
-          }
         />
       </View>
 
@@ -186,9 +168,9 @@ function SummaryCard({
   detail,
 }: {
   icon: {
-    ios: 'graduationcap' | 'chart.bar.fill' | 'list.bullet' | 'chart.pie.fill';
-    android: 'school' | 'bar_chart' | 'checklist' | 'pie_chart';
-    web: 'school' | 'bar_chart' | 'checklist' | 'pie_chart';
+    ios: 'graduationcap' | 'chart.bar.fill';
+    android: 'school' | 'bar_chart';
+    web: 'school' | 'bar_chart';
   };
   label: string;
   value: string;
