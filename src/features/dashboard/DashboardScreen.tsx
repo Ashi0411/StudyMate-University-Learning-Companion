@@ -10,20 +10,10 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
-import {
-  academicRecord,
-  exams,
-  formatSessionTime,
-  formatToday,
-  greetingFor,
-  isSameDay,
-  remainingDayLabel,
-  sessionProgress,
-  studentName,
-  studySessions,
-  upcomingExams,
-  type StudySession,
-} from './model';
+import { parseDateKey, priorityLabel, taskProgress, tasksInWeek, tasksOnDate, upcomingTasks } from '@/features/planner/schedule';
+import { setStudyTaskCompleted, useStudyTasks } from '@/features/planner/taskStore';
+
+import { academicRecord, formatToday, greetingFor, studentName } from './model';
 
 const actions = [
   {
@@ -55,25 +45,21 @@ const actions = [
 
 export function DashboardScreen() {
   const { colors } = useAppTheme();
+  const { tasks, ready } = useStudyTasks();
   const [now, setNow] = useState<Date | null>(null);
-  const [sessions, setSessions] = useState<StudySession[]>(studySessions);
 
   useEffect(() => {
     setNow(new Date());
   }, []);
 
-  const todaySessions = now ? sessions.filter((session) => isSameDay(session.startsAt, now)) : [];
-  const examsAhead = now ? upcomingExams(exams, now) : [];
-  const progress = sessionProgress(todaySessions);
+  const todayTasks = now ? tasksOnDate(tasks, now) : [];
+  const weekTasks = now ? tasksInWeek(tasks, now) : [];
+  const comingUp = now ? upcomingTasks(tasks, now).slice(0, 4) : [];
+  const progress = taskProgress(todayTasks);
+  const weekProgress = taskProgress(weekTasks);
   const greeting = now ? greetingFor(now) : 'Hello';
   const dateLabel = now ? formatToday(now) : 'Today';
   const nameLabel = studentName ?? 'Add your name';
-
-  function markCompleted(id: string) {
-    setSessions((current) =>
-      current.map((session) => (session.id === id ? { ...session, completed: true } : session)),
-    );
-  }
 
   return (
     <ScreenContainer edges={['top', 'left', 'right']}>
@@ -114,14 +100,14 @@ export function DashboardScreen() {
         <SummaryCard
           icon={{ ios: 'chart.pie.fill', android: 'pie_chart', web: 'pie_chart' }}
           label="Study progress"
-          value={progress.ratio === null ? '—' : `${Math.round(progress.ratio * 100)}%`}
-          detail={progress.ratio === null ? 'No tasks yet' : 'Completed today'}
+          value={!ready || progress.ratio === null ? '—' : `${Math.round(progress.ratio * 100)}%`}
+          detail={!ready ? 'Loading' : progress.ratio === null ? 'No tasks yet' : 'Completed today'}
         />
         <SummaryCard
           icon={{ ios: 'calendar', android: 'event', web: 'event' }}
-          label="Upcoming exams"
-          value={String(examsAhead.length)}
-          detail={examsAhead.length === 0 ? 'None scheduled' : 'Nearest first'}
+          label="Upcoming study"
+          value={!ready || !now ? '—' : String(upcomingTasks(tasks, now).length)}
+          detail={!ready || !now ? 'Loading' : comingUp.length === 0 ? 'Nothing ahead' : 'Pending sessions'}
         />
       </View>
 
@@ -132,26 +118,32 @@ export function DashboardScreen() {
           </AppText>
           <Button label="Open planner" variant="secondary" onPress={() => router.push('/planner')} />
         </View>
-        {todaySessions.length === 0 ? (
+        {!ready || !now ? (
+          <Card>
+            <AppText variant="label">Loading today’s plan</AppText>
+            <AppText tone="secondary">Your saved study tasks will appear here.</AppText>
+          </Card>
+        ) : todayTasks.length === 0 ? (
           <Card>
             <AppText variant="label">No sessions today</AppText>
             <AppText tone="secondary">
-              Study sessions you add in the planner will show the subject, time, and duration here.
+              Study tasks you add in the planner will show the subject, time, and priority here.
             </AppText>
           </Card>
         ) : (
-          todaySessions.map((session) => (
-            <Card key={session.id}>
-              <AppText variant="label">{session.subject}</AppText>
+          todayTasks.map((task) => (
+            <Card key={task.id} style={task.completed ? { opacity: 0.72 } : undefined}>
+              <AppText variant="label" tone={task.completed ? 'secondary' : 'default'}>
+                {task.title}
+              </AppText>
               <AppText tone="secondary">
-                {formatSessionTime(session.startsAt)} · {session.durationMinutes} min ·{' '}
-                {session.completed ? 'Completed' : 'Pending'}
+                {task.subject} · {task.startTime}–{task.endTime} · {priorityLabel(task.priority)} ·{' '}
+                {task.completed ? 'Completed' : 'Pending'}
               </AppText>
               <Button
-                label={session.completed ? 'Completed' : `Mark ${session.subject} complete`}
+                label={task.completed ? 'Reopen' : `Mark ${task.title} complete`}
                 variant="secondary"
-                disabled={session.completed}
-                onPress={() => markCompleted(session.id)}
+                onPress={() => setStudyTaskCompleted(task.id, !task.completed)}
               />
             </Card>
           ))
@@ -161,23 +153,26 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHeading}>
           <AppText variant="heading" accessibilityRole="header">
-            Upcoming exams
+            Upcoming study
           </AppText>
-          <Button label="Plan exams" variant="secondary" onPress={() => router.push('/planner')} />
+          <Button label="Open planner" variant="secondary" onPress={() => router.push('/planner')} />
         </View>
-        {examsAhead.length === 0 ? (
+        {!ready || !now ? (
           <Card>
-            <AppText variant="label">No upcoming exams</AppText>
-            <AppText tone="secondary">
-              Exam dates you add will be listed here, soonest first, with the days remaining.
-            </AppText>
+            <AppText variant="label">Loading upcoming study</AppText>
+          </Card>
+        ) : comingUp.length === 0 ? (
+          <Card>
+            <AppText variant="label">No upcoming study</AppText>
+            <AppText tone="secondary">Pending tasks scheduled after today will be listed here.</AppText>
           </Card>
         ) : (
-          examsAhead.map((exam) => (
-            <Card key={exam.id}>
-              <AppText variant="label">{exam.subject}</AppText>
+          comingUp.map((task) => (
+            <Card key={task.id}>
+              <AppText variant="label">{task.title}</AppText>
               <AppText tone="secondary">
-                {formatToday(new Date(exam.date))} · {remainingDayLabel(exam.daysRemaining)}
+                {task.subject} · {formatToday(parseDateKey(task.date))} · {task.startTime}–{task.endTime} ·{' '}
+                {priorityLabel(task.priority)}
               </AppText>
             </Card>
           ))
@@ -188,11 +183,23 @@ export function DashboardScreen() {
         <AppText variant="heading" accessibilityRole="header">
           Study progress
         </AppText>
-        <ProgressRow label="Daily task completion" value={progress.ratio === null ? 'No sessions today' : `${progress.completed} of ${progress.total}`} />
-        <ProgressRow label="Weekly study progress" value="No study time recorded this week" />
+        <ProgressRow
+          label="Daily task completion"
+          value={!ready ? 'Loading' : progress.total === 0 ? 'No sessions today' : `${progress.completed} of ${progress.total}`}
+        />
+        <ProgressRow
+          label="Weekly study progress"
+          value={
+            !ready
+              ? 'Loading'
+              : weekProgress.total === 0
+                ? 'No study tasks this week'
+                : `${weekProgress.completed} of ${weekProgress.total} completed`
+          }
+        />
         <ProgressRow
           label="Completed versus pending"
-          value={progress.total === 0 ? 'No tasks yet' : `${progress.completed} completed · ${progress.pending} pending`}
+          value={!ready ? 'Loading' : progress.total === 0 ? 'No tasks yet' : `${progress.completed} completed · ${progress.pending} pending`}
         />
         <View
           accessibilityRole="progressbar"
