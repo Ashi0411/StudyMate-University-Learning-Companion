@@ -7,7 +7,7 @@ import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 import { formatPercent, lectureStats } from './records';
-import type { Lecture } from './types';
+import { readingStatuses, type Lecture, type ReadingStatus } from './types';
 
 export function StorageNotice({ message }: { message: string | null }) {
   if (!message) return null;
@@ -36,8 +36,8 @@ export function ConfirmActions({
     <View style={styles.stack}>
       <AppText variant="label">{message}</AppText>
       <View style={styles.row}>
-        <Button label={confirmLabel} onPress={onConfirm} style={styles.grow} />
-        <Button label={cancelLabel} variant="secondary" onPress={onCancel} style={styles.grow} />
+        <Button label={confirmLabel} size="compact" onPress={onConfirm} />
+        <Button label={cancelLabel} size="compact" variant="secondary" onPress={onCancel} />
       </View>
     </View>
   );
@@ -47,12 +47,17 @@ export function ChoiceButton({
   label,
   selected,
   onPress,
+  accent,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  accent?: { background: string; foreground: string };
 }) {
   const { colors } = useAppTheme();
+  const backgroundColor = selected ? (accent?.background ?? colors.primary) : colors.surface;
+  const borderColor = selected ? (accent?.foreground ?? colors.primary) : colors.border;
+  const textColor = selected ? (accent?.foreground ?? colors.onPrimary) : colors.text;
 
   return (
     <Pressable
@@ -60,61 +65,175 @@ export function ChoiceButton({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[
-        styles.choice,
-        {
-          backgroundColor: selected ? colors.primary : colors.surface,
-          borderColor: selected ? colors.primary : colors.border,
-        },
-      ]}>
-      <AppText variant="label" tone={selected ? 'inverse' : 'default'} style={styles.choiceText}>
+      style={[styles.choice, { backgroundColor, borderColor }]}>
+      <AppText variant="label" style={[styles.choiceText, { color: textColor }]}>
         {label}
       </AppText>
     </Pressable>
   );
 }
 
-export function LectureProgress({ lectures }: { lectures: Lecture[] }) {
+export function HighlightStat({
+  label,
+  value,
+  detail,
+  valueVariant = 'display',
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  valueVariant?: 'display' | 'heading';
+}) {
   const { colors } = useAppTheme();
+
+  return (
+    <Card tone="highlight">
+      <AppText variant="caption" style={{ color: colors.onHighlightMuted }}>
+        {label}
+      </AppText>
+      <AppText variant={valueVariant} style={{ color: colors.onHighlight }}>
+        {value}
+      </AppText>
+      <AppText variant="caption" style={{ color: colors.onHighlightMuted }}>
+        {detail}
+      </AppText>
+    </Card>
+  );
+}
+
+export function ReadingBadge({ status }: { status: ReadingStatus }) {
+  const { colors } = useAppTheme();
+  const palette = {
+    not_read: { background: colors.neutralSoft, foreground: colors.neutral },
+    read: { background: colors.successSoft, foreground: colors.success },
+    needs_revision: { background: colors.warningSoft, foreground: colors.warning },
+  }[status];
+  const label = readingStatuses.find((item) => item.status === status)?.label ?? status;
+
+  return (
+    <View style={[styles.badge, { backgroundColor: palette.background }]}>
+      <View style={[styles.dot, { backgroundColor: palette.foreground }]} />
+      <AppText variant="caption" style={{ color: palette.foreground, fontWeight: '600' }}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+export function statusPalette(status: ReadingStatus, colors: ReturnType<typeof useAppTheme>['colors']) {
+  if (status === 'read') return { background: colors.successSoft, foreground: colors.success };
+  if (status === 'needs_revision') return { background: colors.warningSoft, foreground: colors.warning };
+  return { background: colors.neutralSoft, foreground: colors.neutral };
+}
+
+export function SemesterLink({
+  label,
+  detail,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  detail: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const { colors } = useAppTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.semesterLink,
+        {
+          backgroundColor: pressed ? colors.muted : colors.background,
+          borderColor: colors.border,
+        },
+      ]}>
+      <AppText variant="label">{label}</AppText>
+      <AppText variant="caption" tone="secondary">
+        {detail}
+      </AppText>
+    </Pressable>
+  );
+}
+
+export function LectureProgress({ lectures, variant = 'full' }: { lectures: Lecture[]; variant?: 'full' | 'compact' }) {
   const stats = lectureStats(lectures);
+  const summary =
+    stats.ratio === null
+      ? 'Add lectures to track reading progress.'
+      : `${stats.read} of ${stats.total} lectures read · ${formatPercent(stats.ratio)}`;
+
+  if (variant === 'compact') {
+    return (
+      <View style={styles.stack}>
+        <AppText variant="caption" tone="secondary">
+          {stats.total === 0 ? 'No lectures yet' : summary}
+        </AppText>
+        <ProgressTrack ratio={stats.ratio} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.stack}>
       <View style={styles.row}>
         <Stat label="Total" value={String(stats.total)} />
-        <Stat label="Read" value={String(stats.read)} />
-        <Stat label="Unread" value={String(stats.unread)} />
-        <Stat label="Revision" value={String(stats.revision)} />
+        <Stat label="Read" value={String(stats.read)} tone="read" />
+        <Stat label="Unread" value={String(stats.unread)} tone="unread" />
+        <Stat label="Revision" value={String(stats.revision)} tone="revision" />
       </View>
-      <AppText tone="secondary">
-        {stats.ratio === null ? 'Add lectures to track reading progress.' : `${formatPercent(stats.ratio)} of lectures are read.`}
-      </AppText>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Lecture reading progress"
-        accessibilityValue={stats.ratio === null ? undefined : { min: 0, max: 100, now: Math.round(stats.ratio * 100) }}
-        style={[styles.track, { backgroundColor: colors.border }]}>
-        <View
-          style={[
-            styles.fill,
-            {
-              backgroundColor: colors.primary,
-              width: stats.ratio === null ? '0%' : `${Math.round(stats.ratio * 100)}%`,
-            },
-          ]}
-        />
-      </View>
+      <AppText tone="secondary">{summary}</AppText>
+      <ProgressTrack ratio={stats.ratio} />
     </View>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function ProgressTrack({ ratio }: { ratio: number | null }) {
+  const { colors } = useAppTheme();
+
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel="Lecture reading progress"
+      accessibilityValue={ratio === null ? undefined : { min: 0, max: 100, now: Math.round(ratio * 100) }}
+      style={[styles.track, { backgroundColor: colors.muted }]}>
+      <View
+        style={[
+          styles.fill,
+          {
+            backgroundColor: colors.accent,
+            width: ratio === null ? '0%' : `${Math.round(ratio * 100)}%`,
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  tone = 'default',
+}: {
+  label: string;
+  value: string;
+  tone?: 'default' | 'read' | 'unread' | 'revision';
+}) {
+  const { colors } = useAppTheme();
+  const color =
+    tone === 'read' ? colors.success : tone === 'revision' ? colors.warning : tone === 'unread' ? colors.neutral : colors.text;
+
   return (
     <View style={styles.stat}>
       <AppText variant="caption" tone="secondary">
         {label}
       </AppText>
-      <AppText variant="label">{value}</AppText>
+      <AppText variant="label" style={{ color }}>
+        {value}
+      </AppText>
     </View>
   );
 }
@@ -127,10 +246,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  grow: {
-    flexGrow: 1,
-    flexBasis: 140,
   },
   choice: {
     minHeight: control.minHeight,
@@ -148,6 +263,31 @@ const styles = StyleSheet.create({
   stat: {
     flexGrow: 1,
     flexBasis: 72,
+    gap: spacing.xs,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+  },
+  semesterLink: {
+    flexGrow: 1,
+    flexBasis: 140,
+    minHeight: control.minHeight,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
     gap: spacing.xs,
   },
   track: {

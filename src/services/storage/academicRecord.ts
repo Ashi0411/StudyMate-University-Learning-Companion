@@ -1,10 +1,12 @@
 import { Platform } from 'react-native';
 
+import { initialAcademicRecord } from '@/features/academics/initialRecord';
 import { emptyAcademicRecord, parseAcademicRecord } from '@/features/academics/records';
 import type { AcademicRecord } from '@/features/academics/types';
 
 const legacyKey = 'studymate-academic-record';
 const ownerKey = 'studymate-academic-record-owner';
+const installedKey = 'studymate-results-2026-10-28';
 
 function accountKey(accountId: string) {
   return `${legacyKey}-${accountId}`;
@@ -61,12 +63,28 @@ function hasAcademicData(record: AcademicRecord) {
   return record.modules.length > 0 || record.activities.length > 0;
 }
 
-export async function readStoredAcademicRecord(accountId: string): Promise<AcademicRecord> {
-  const saved = parseRaw(await readRaw(accountKey(accountId)));
-  if (hasAcademicData(saved)) return saved;
+function storageKey(accountId: string | null) {
+  return accountId ? accountKey(accountId) : legacyKey;
+}
+
+async function installRecord(accountId: string | null) {
+  const record = initialAcademicRecord();
+  await writeRaw(storageKey(accountId), JSON.stringify(record));
+  await writeRaw(installedKey, '1');
+  return record;
+}
+
+export async function readStoredAcademicRecord(accountId: string | null): Promise<AcademicRecord> {
+  if (!(await readRaw(installedKey))) return installRecord(accountId);
+
+  if (!accountId) return parseRaw(await readRaw(legacyKey));
+
+  const savedRaw = await readRaw(accountKey(accountId));
+  const saved = parseRaw(savedRaw);
+  if (savedRaw && hasAcademicData(saved)) return saved;
 
   const owner = await readRaw(ownerKey);
-  if (owner) return saved;
+  if (owner && owner !== accountId) return saved;
 
   const legacy = parseRaw(await readRaw(legacyKey));
   if (!hasAcademicData(legacy)) return saved;
@@ -76,6 +94,6 @@ export async function readStoredAcademicRecord(accountId: string): Promise<Acade
   return legacy;
 }
 
-export async function writeStoredAcademicRecord(accountId: string, record: AcademicRecord) {
-  await writeRaw(accountKey(accountId), JSON.stringify(record));
+export async function writeStoredAcademicRecord(accountId: string | null, record: AcademicRecord) {
+  await writeRaw(storageKey(accountId), JSON.stringify(record));
 }

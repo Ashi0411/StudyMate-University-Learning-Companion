@@ -7,16 +7,18 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/useAppTheme';
 
 import { moduleHref } from './AcademicsScreen';
 import { ModuleForm } from './ModuleForm';
-import { ConfirmActions, StorageNotice } from './parts';
-import { formatCredits, formatGpa, formatGradePoint, lectureStats, modulesInSemester, weightedGpa } from './records';
+import { ConfirmActions, HighlightStat, LectureProgress, StorageNotice } from './parts';
+import { formatCredits, formatGpa, formatGradePoint, modulesInSemester, weightedGpa } from './records';
 import { addModule, deleteModule, emptyModuleDraft, moduleDraftFrom, updateModule, useAcademicRecord } from './store';
 import { semesterLabel, type ModuleDraft, type SemesterNumber, type YearNumber } from './types';
 
 export function SemesterScreen({ year, semester }: { year: YearNumber | null; semester: SemesterNumber | null }) {
+  const { colors } = useAppTheme();
   const { record, ready, error } = useAcademicRecord();
   const [draft, setDraft] = useState<ModuleDraft | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -79,13 +81,12 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
       <Stack.Screen options={{ title }} />
       <Header title={title} subtitle="Modules, credits, and results for this semester." />
       <StorageNotice message={error} />
-      <Card>
-        <AppText variant="label">Semester GPA</AppText>
-        <AppText variant="heading">{!ready ? '—' : formatGpa(gpa)}</AppText>
-        <AppText tone="secondary">
-          {!ready ? 'Loading modules.' : gpa === null ? 'No graded modules in this semester yet.' : 'Weighted by module credits.'}
-        </AppText>
-      </Card>
+      <HighlightStat
+        label="Semester GPA"
+        value={!ready ? '—' : formatGpa(gpa)}
+        detail={!ready ? 'Loading modules.' : gpa === null ? 'No graded modules in this semester yet.' : 'Weighted by module credits.'}
+        valueVariant="heading"
+      />
 
       {draft ? (
         <Card>
@@ -123,33 +124,62 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
         </Card>
       ) : (
         modules.map((module) => {
-          const stats = lectureStats(module.lectures);
           const confirming = pendingDeleteId === module.id;
           return (
             <Card key={module.id}>
-              <AppText variant="label">{module.name}</AppText>
-              <AppText tone="secondary">
-                {module.code ? `${module.code} · ` : ''}
-                {formatCredits(module.credits)} credits · {module.grade ? `${module.grade} · ${formatGradePoint(module.grade)}` : 'No grade yet'}
-              </AppText>
-              <AppText tone="secondary">
-                {stats.total === 0
-                  ? 'No lectures yet'
-                  : `${stats.read} read · ${stats.unread} unread · ${stats.revision} need revision`}
-              </AppText>
+              <View style={styles.moduleTop}>
+                <View style={styles.moduleCopy}>
+                  {module.code ? (
+                    <View style={[styles.code, { backgroundColor: colors.muted }]}>
+                      <AppText variant="caption" style={{ color: colors.primary }}>
+                        {module.code}
+                      </AppText>
+                    </View>
+                  ) : null}
+                  <AppText variant="label">{module.name}</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    {formatCredits(module.credits)} credits
+                    {module.grade ? ` · Grade point ${formatGradePoint(module.grade)}` : ' · No grade yet'}
+                  </AppText>
+                </View>
+                <View style={[styles.grade, { backgroundColor: module.grade ? colors.muted : colors.neutralSoft }]}>
+                  <AppText variant="label" style={{ color: module.grade ? colors.primary : colors.neutral }}>
+                    {module.grade ?? '—'}
+                  </AppText>
+                </View>
+              </View>
+              <LectureProgress lectures={module.lectures} variant="compact" />
               {confirming ? (
                 <ConfirmActions
                   message={`Delete “${module.name}”?`}
-                  confirmLabel="Confirm delete"
-                  cancelLabel="Keep module"
+                  confirmLabel="Delete"
+                  cancelLabel="Keep"
                   onConfirm={() => confirmDelete(module.id)}
                   onCancel={() => setPendingDeleteId(null)}
                 />
               ) : (
                 <View style={styles.row}>
-                  <Button label={`Open ${module.name}`} variant="secondary" onPress={() => router.push(moduleHref(module.id))} style={styles.grow} />
-                  <Button label={`Edit ${module.name}`} variant="secondary" onPress={() => openEdit(module.id)} style={styles.grow} />
-                  <Button label={`Delete ${module.name}`} variant="secondary" onPress={() => confirmDelete(module.id)} style={styles.grow} />
+                  <Button
+                    label="Open"
+                    accessibilityLabel={`Open ${module.name}`}
+                    size="compact"
+                    variant="secondary"
+                    onPress={() => router.push(moduleHref(module.id))}
+                  />
+                  <Button
+                    label="Edit"
+                    accessibilityLabel={`Edit ${module.name}`}
+                    size="compact"
+                    variant="secondary"
+                    onPress={() => openEdit(module.id)}
+                  />
+                  <Button
+                    label="Delete"
+                    accessibilityLabel={`Delete ${module.name}`}
+                    size="compact"
+                    variant="secondary"
+                    onPress={() => confirmDelete(module.id)}
+                  />
                 </View>
               )}
             </Card>
@@ -166,8 +196,27 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  grow: {
-    flexGrow: 1,
-    flexBasis: 140,
+  moduleTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  moduleCopy: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  code: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  grade: {
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
   },
 });

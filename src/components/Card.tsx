@@ -7,15 +7,19 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 type CardProps = {
   children: ReactNode;
   onPress?: () => void;
+  tone?: 'default' | 'highlight';
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, onPress, style }: CardProps) {
+export function Card({ children, onPress, tone = 'default', style }: CardProps) {
   const { scheme, colors } = useAppTheme();
+  const highlight = tone === 'highlight';
   const cardStyle = [
     styles.card,
-    scheme === 'light' ? shadows.card : null,
-    { backgroundColor: colors.surface, borderColor: colors.border },
+    scheme === 'light' && !highlight ? shadows.card : null,
+    highlight
+      ? { backgroundColor: colors.highlight, borderColor: colors.highlight }
+      : { backgroundColor: colors.surface, borderColor: colors.border },
     style,
   ];
 

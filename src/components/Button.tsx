@@ -11,16 +11,20 @@ import { AppText } from '@/components/AppText';
 import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
-type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
+type ButtonProps = Omit<PressableProps, 'style' | 'children' | 'accessibilityLabel'> & {
   label: string;
+  accessibilityLabel?: string;
   variant?: 'primary' | 'secondary';
+  size?: 'regular' | 'compact';
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 export function Button({
   label,
+  accessibilityLabel,
   variant = 'primary',
+  size = 'regular',
   loading = false,
   style,
   disabled,
@@ -28,20 +32,22 @@ export function Button({
 }: ButtonProps) {
   const { colors } = useAppTheme();
   const primary = variant === 'primary';
+  const compact = size === 'compact';
   const inactive = Boolean(disabled || loading);
 
   return (
     <Pressable
       {...props}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       style={({ pressed }) => [
         styles.button,
+        compact ? styles.compact : null,
         {
-          backgroundColor: primary ? colors.primary : 'transparent',
-          borderColor: colors.primary,
+          backgroundColor: primary ? colors.primary : colors.muted,
+          borderColor: primary ? colors.primary : colors.border,
           opacity: disabled ? 0.5 : pressed && !loading ? 0.85 : 1,
         },
         style,
@@ -53,9 +59,9 @@ export function Button({
         />
       ) : null}
       <AppText
-        variant="label"
+        variant={compact ? 'caption' : 'label'}
         tone={primary ? 'inverse' : 'default'}
-        style={primary ? undefined : { color: colors.primary }}>
+        style={primary ? { fontWeight: '600' } : { color: colors.primary, fontWeight: '600' }}>
         {label}
       </AppText>
     </Pressable>
@@ -65,12 +71,18 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     minHeight: control.minHeight,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+  },
+  compact: {
+    minHeight: 36,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
   },
 });

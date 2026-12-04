@@ -5,8 +5,8 @@ import { semesterHref } from '@/features/academics/AcademicsScreen';
 import { academicSummary, formatCredits, formatGpa, modulesInSemester, weightedGpa } from '@/features/academics/records';
 import { useAcademicRecord } from '@/features/academics/store';
 import { academicSemesters, academicYears, semesterLabel } from '@/features/academics/types';
+import { HighlightStat, SemesterLink } from '@/features/academics/parts';
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -25,48 +25,53 @@ export function GpaScreen() {
           <AppText tone="secondary">{error}</AppText>
         </Card>
       ) : null}
-      <Card>
-        <AppText variant="label">Overall CGPA</AppText>
-        <AppText variant="heading">{!ready ? '—' : formatGpa(summary.cgpa)}</AppText>
-        <AppText tone="secondary">
-          {!ready
+      <HighlightStat
+        label="Overall CGPA"
+        value={!ready ? '—' : formatGpa(summary.cgpa)}
+        detail={
+          !ready
             ? 'Loading saved results.'
             : summary.cgpa === null
               ? 'No results yet. A module is included after you record its grade.'
-              : `${formatCredits(summary.completedCredits)} completed credits · ${summary.gradedCount} graded ${summary.gradedCount === 1 ? 'module' : 'modules'}`}
-        </AppText>
-        <AppText variant="caption" tone="secondary">
-          GPA = sum of credit × grade point, divided by the sum of those credits.
-        </AppText>
-      </Card>
+              : `${formatCredits(summary.completedCredits)} completed credits · ${summary.gradedCount} graded ${summary.gradedCount === 1 ? 'module' : 'modules'}`
+        }
+      />
+      <AppText variant="caption" tone="secondary">
+        GPA = sum of credit × grade point, divided by the sum of those credits.
+      </AppText>
       {academicYears.map((year) => (
         <View key={year} style={styles.year}>
           <AppText variant="heading" accessibilityRole="header">
             Year {year}
           </AppText>
-          {academicSemesters.map((semester) => {
-            const modules = modulesInSemester(record.modules, year, semester);
-            const graded = modules.filter((module) => module.grade !== null);
-            const credits = graded.reduce((sum, module) => sum + module.credits, 0);
-            return (
-              <Card key={semester}>
-                <AppText variant="label">{semesterLabel(year, semester)}</AppText>
-                <AppText variant="heading">{!ready ? '—' : formatGpa(weightedGpa(modules))}</AppText>
-                <AppText tone="secondary">
-                  {!ready
-                    ? 'Loading'
-                    : graded.length === 0
-                      ? 'No results yet'
-                      : `${formatCredits(credits)} credits · ${graded.length} graded ${graded.length === 1 ? 'module' : 'modules'}`}
-                </AppText>
-                <Button
-                  label={`Open Year ${year} Semester ${semester}`}
-                  variant="secondary"
-                  onPress={() => router.push(semesterHref(year, semester))}
-                />
-              </Card>
-            );
-          })}
+          <View style={styles.semesters}>
+            {academicSemesters.map((semester) => {
+              const modules = modulesInSemester(record.modules, year, semester);
+              const graded = modules.filter((module) => module.grade !== null);
+              const credits = graded.reduce((sum, module) => sum + module.credits, 0);
+              return (
+                <Card key={semester} style={styles.semesterCard}>
+                  <AppText variant="caption" tone="secondary">
+                    {semesterLabel(year, semester)}
+                  </AppText>
+                  <AppText variant="heading">{!ready ? '—' : formatGpa(weightedGpa(modules))}</AppText>
+                  <AppText tone="secondary">
+                    {!ready
+                      ? 'Loading'
+                      : graded.length === 0
+                        ? 'No results yet'
+                        : `${formatCredits(credits)} credits · ${graded.length} graded ${graded.length === 1 ? 'module' : 'modules'}`}
+                  </AppText>
+                  <SemesterLink
+                    label="Open"
+                    accessibilityLabel={`Open Year ${year} Semester ${semester}`}
+                    detail="Modules and grades"
+                    onPress={() => router.push(semesterHref(year, semester))}
+                  />
+                </Card>
+              );
+            })}
+          </View>
         </View>
       ))}
     </ScreenContainer>
@@ -76,5 +81,14 @@ export function GpaScreen() {
 const styles = StyleSheet.create({
   year: {
     gap: spacing.md,
+  },
+  semesters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  semesterCard: {
+    flexGrow: 1,
+    flexBasis: 240,
   },
 });

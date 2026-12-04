@@ -37,7 +37,6 @@ function emit(next: AcademicSnapshot) {
 function remember(record: AcademicRecord) {
   const accountId = boundAccountId;
   emit({ record, ready: true, error: null });
-  if (!accountId) return;
   void writeStoredAcademicRecord(accountId, record).catch(() => {
     if (snapshot.record !== record || boundAccountId !== accountId) return;
     emit({
@@ -80,10 +79,6 @@ export function reloadAcademicRecord(accountId: string | null) {
   const request = ++generation;
   boundAccountId = accountId;
   loadedAccountId = accountId;
-  if (!accountId) {
-    emit({ record: emptyAcademicRecord(), ready: true, error: null });
-    return Promise.resolve();
-  }
   emit({ record: emptyAcademicRecord(), ready: false, error: null });
   return readStoredAcademicRecord(accountId)
     .then((record) => {
@@ -117,7 +112,6 @@ export function useAcademicRecord() {
 }
 
 function requireReady() {
-  if (!boundAccountId) return 'Sign in to save this academic record.';
   if (!snapshot.ready) return 'Academic records are still loading.';
   return null;
 }

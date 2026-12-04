@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useAccounts } from '@/features/account/store';
 
 import { moduleHref, semesterHref } from '@/features/academics/AcademicsScreen';
-import { LectureProgress } from '@/features/academics/parts';
+import { HighlightStat, LectureProgress, SemesterLink } from '@/features/academics/parts';
 import { academicSummary, formatCredits, formatGpa, weightedGpa, modulesInSemester } from '@/features/academics/records';
 import { useAcademicRecord } from '@/features/academics/store';
 import { academicSemesters, academicYears, semesterLabel } from '@/features/academics/types';
@@ -38,7 +38,8 @@ export function DashboardScreen() {
     <ScreenContainer edges={['top', 'left', 'right']}>
       <View style={styles.welcome}>
         <View style={styles.welcomeCopy}>
-          <AppText variant="title">{greeting}</AppText>
+          <View style={[styles.mark, { backgroundColor: colors.accent }]} />
+          <AppText variant="title">{active?.name ? `${greeting}, ${active.name}` : greeting}</AppText>
           <AppText tone="secondary">{dateLabel}</AppText>
         </View>
         <Pressable
@@ -67,18 +68,24 @@ export function DashboardScreen() {
         </Card>
       ) : null}
 
+      <HighlightStat
+        label="Overall CGPA"
+        value={!ready ? '—' : formatGpa(summary.cgpa)}
+        detail={!ready ? 'Loading saved results.' : summary.cgpa === null ? 'No results yet' : `${summary.gradedCount} graded modules`}
+      />
+
       <View style={styles.grid}>
-        <SummaryCard
-          icon={{ ios: 'graduationcap', android: 'school', web: 'school' }}
-          label="Overall CGPA"
-          value={!ready ? '—' : formatGpa(summary.cgpa)}
-          detail={!ready ? 'Loading' : summary.cgpa === null ? 'No results yet' : `${summary.gradedCount} graded modules`}
-        />
         <SummaryCard
           icon={{ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }}
           label="Completed credits"
           value={!ready ? '—' : summary.gradedCount === 0 ? '—' : formatCredits(summary.completedCredits)}
           detail={!ready ? 'Loading' : summary.gradedCount === 0 ? 'No graded modules' : 'Credits with a grade'}
+        />
+        <SummaryCard
+          icon={{ ios: 'list.bullet', android: 'checklist', web: 'checklist' }}
+          label="Total modules"
+          value={!ready ? '—' : String(summary.moduleCount)}
+          detail={!ready ? 'Loading' : summary.moduleCount === 0 ? 'None added' : `${summary.gradedCount} graded`}
         />
       </View>
 
@@ -86,15 +93,54 @@ export function DashboardScreen() {
         <AppText variant="heading" accessibilityRole="header">
           Lecture reading
         </AppText>
-        {!ready ? <AppText tone="secondary">Loading lecture progress.</AppText> : <LectureProgress lectures={record.modules.flatMap((module) => module.lectures)} />}
+        {!ready ? (
+          <AppText tone="secondary">Loading lecture progress.</AppText>
+        ) : (
+          <LectureProgress lectures={record.modules.flatMap((module) => module.lectures)} />
+        )}
       </Card>
+
+      <View style={styles.section}>
+        <AppText variant="heading" accessibilityRole="header">
+          Years 1–4
+        </AppText>
+        {academicYears.map((year) => (
+          <Card key={year}>
+            <AppText variant="heading" accessibilityRole="header">
+              Year {year}
+            </AppText>
+            <View style={styles.semesterRow}>
+              {academicSemesters.map((semester) => {
+                const modules = modulesInSemester(record.modules, year, semester);
+                const gpa = weightedGpa(modules);
+                return (
+                  <SemesterLink
+                    key={semester}
+                    label={`Semester ${semester}`}
+                    accessibilityLabel={`Open Year ${year} Semester ${semester}`}
+                    detail={
+                      !ready
+                        ? 'Loading'
+                        : modules.length === 0
+                          ? 'No modules yet'
+                          : `${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · GPA ${formatGpa(gpa)}`
+                    }
+                    onPress={() => router.push(semesterHref(year, semester))}
+                  />
+                );
+              })}
+            </View>
+          </Card>
+        ))}
+        <Button label="Academic years" accessibilityLabel="Open all academic years" variant="secondary" onPress={() => router.push('/planner')} />
+      </View>
 
       <View style={styles.section}>
         <View style={styles.sectionHeading}>
           <AppText variant="heading" accessibilityRole="header">
             Recent academic activity
           </AppText>
-          <Button label="Open results" variant="secondary" onPress={() => router.push('/gpa')} />
+          <Button label="Results" accessibilityLabel="Open results" variant="secondary" onPress={() => router.push('/gpa')} />
         </View>
         {!ready ? (
           <Card>
@@ -122,42 +168,6 @@ export function DashboardScreen() {
           })
         )}
       </View>
-
-      <View style={styles.section}>
-        <AppText variant="heading" accessibilityRole="header">
-          Years 1–4
-        </AppText>
-        {academicYears.map((year) => (
-          <Card key={year}>
-            <AppText variant="label">Year {year}</AppText>
-            {academicSemesters.map((semester) => {
-              const modules = modulesInSemester(record.modules, year, semester);
-              const gpa = weightedGpa(modules);
-              return (
-                <View key={semester} style={styles.semesterRow}>
-                  <View style={styles.semesterCopy}>
-                    <AppText variant="label">Semester {semester}</AppText>
-                    <AppText variant="caption" tone="secondary">
-                      {!ready
-                        ? 'Loading'
-                        : modules.length === 0
-                          ? 'No modules yet'
-                          : `${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · GPA ${formatGpa(gpa)}`}
-                    </AppText>
-                  </View>
-                  <Button
-                    label={`Open Year ${year} Semester ${semester}`}
-                    variant="secondary"
-                    onPress={() => router.push(semesterHref(year, semester))}
-                    style={styles.open}
-                  />
-                </View>
-              );
-            })}
-          </Card>
-        ))}
-        <Button label="Open all academic years" variant="secondary" onPress={() => router.push('/planner')} />
-      </View>
     </ScreenContainer>
   );
 }
@@ -175,9 +185,9 @@ function SummaryCard({
   detail,
 }: {
   icon: {
-    ios: 'graduationcap' | 'chart.bar.fill';
-    android: 'school' | 'bar_chart';
-    web: 'school' | 'bar_chart';
+    ios: 'chart.bar.fill' | 'list.bullet';
+    android: 'bar_chart' | 'checklist';
+    web: 'bar_chart' | 'checklist';
   };
   label: string;
   value: string;
@@ -187,7 +197,7 @@ function SummaryCard({
 
   return (
     <Card style={styles.summaryCard}>
-      <View style={[styles.iconWell, { backgroundColor: colors.background }]}>
+      <View style={[styles.iconWell, { backgroundColor: colors.muted }]}>
         <SymbolView name={icon} tintColor={colors.primary} size={22} />
       </View>
       <AppText variant="caption" tone="secondary">
@@ -210,6 +220,12 @@ const styles = StyleSheet.create({
   welcomeCopy: {
     flex: 1,
     gap: spacing.xs,
+  },
+  mark: {
+    width: 36,
+    height: 4,
+    borderRadius: radius.pill,
+    marginBottom: spacing.xs,
   },
   profile: {
     minHeight: control.minHeight,
@@ -248,15 +264,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
   semesterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  semesterCopy: {
-    gap: spacing.xs,
-  },
-  open: {
-    alignSelf: 'flex-start',
   },
 });

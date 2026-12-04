@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from '@/components/AppText';
@@ -8,21 +9,32 @@ type InputProps = TextInputProps & {
   label: string;
 };
 
-export function Input({ label, style, ...props }: InputProps) {
+export function Input({ label, style, onFocus, onBlur, ...props }: InputProps) {
   const { colors } = useAppTheme();
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="caption" tone="secondary">
+        {label}
+      </AppText>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.textSecondary}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         style={[
           styles.input,
           {
             color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
+            backgroundColor: colors.background,
+            borderColor: focused ? colors.primary : colors.border,
           },
           style,
         ]}

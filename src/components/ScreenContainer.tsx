@@ -46,7 +46,10 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: 'column',
     width: '100%',
+    maxWidth: 880,
+    alignSelf: 'center',
     padding: spacing.lg,
+    paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
 });

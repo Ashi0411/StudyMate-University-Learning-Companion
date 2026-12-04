@@ -9,10 +9,11 @@ import { Header } from '@/components/Header';
 import { Input } from '@/components/Input';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { spacing } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/useAppTheme';
 
 import { ModuleForm } from './ModuleForm';
-import { ChoiceButton, ConfirmActions, LectureProgress, StorageNotice } from './parts';
-import { formatGradePoint, nextLectureTitle, readingLabel } from './records';
+import { ChoiceButton, ConfirmActions, LectureProgress, ReadingBadge, StorageNotice, statusPalette } from './parts';
+import { formatCredits, formatGradePoint, nextLectureTitle } from './records';
 import {
   addLecture,
   deleteLecture,
@@ -26,6 +27,7 @@ import {
 import { readingStatuses, semesterLabel, type GradeLetter, type ModuleDraft } from './types';
 
 export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
+  const { colors } = useAppTheme();
   const { record, ready, error } = useAcademicRecord();
   const module = record.modules.find((item) => item.id === moduleId) ?? null;
   const [draft, setDraft] = useState<ModuleDraft | null>(null);
@@ -129,9 +131,18 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
       ) : (
         <>
           <Card>
-            <AppText variant="label">Result</AppText>
-            <AppText variant="heading">{module.grade ? `${module.grade} · ${formatGradePoint(module.grade)}` : 'No grade yet'}</AppText>
-            <AppText tone="secondary">{module.credits} credits. Recorded grades are included in the GPA.</AppText>
+            <AppText variant="caption" tone="secondary">
+              Result
+            </AppText>
+            <View style={styles.resultRow}>
+              <AppText variant="display" style={{ color: module.grade ? colors.primary : colors.neutral }}>
+                {module.grade ?? '—'}
+              </AppText>
+              <View style={styles.moduleCopy}>
+                <AppText variant="label">{module.grade ? `Grade point ${formatGradePoint(module.grade)}` : 'No grade yet'}</AppText>
+                <AppText tone="secondary">{formatCredits(module.credits)} credits. Recorded grades are included in the GPA.</AppText>
+              </View>
+            </View>
           </Card>
 
           {editing ? (
@@ -158,7 +169,9 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
             </Card>
           ) : (
             <Button
-              label={`Edit ${module.name}`}
+              label="Edit"
+              accessibilityLabel={`Edit ${module.name}`}
+              size="compact"
               variant="secondary"
               onPress={() => {
                 setDraft(moduleDraftFrom(module));
@@ -206,18 +219,24 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
               <AppText tone="secondary">Add Lecture 01 and record whether you have read it.</AppText>
             </Card>
           ) : (
-            module.lectures.map((lecture) => {
+            module.lectures.map((lecture, index) => {
               const confirming = pendingDeleteId === lecture.id;
               return (
-                <Card key={lecture.id} style={lecture.status === 'read' ? styles.read : undefined}>
+                <Card key={lecture.id}>
+                  <View style={styles.lectureTop}>
+                    <AppText variant="caption" tone="secondary">
+                      {String(index + 1).padStart(2, '0')}
+                    </AppText>
+                    <ReadingBadge status={lecture.status} />
+                  </View>
                   <AppText variant="label">{lecture.title}</AppText>
-                  <AppText tone="secondary">{readingLabel(lecture.status)}</AppText>
                   <View style={styles.row}>
                     {readingStatuses.map((status) => (
                       <ChoiceButton
                         key={status.status}
-                        label={`${status.mark} ${status.label}`}
+                        label={status.label}
                         selected={lecture.status === status.status}
+                        accent={statusPalette(status.status, colors)}
                         onPress={() => setLectureStatus(module.id, lecture.id, status.status)}
                       />
                     ))}
@@ -225,19 +244,26 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
                   {confirming ? (
                     <ConfirmActions
                       message={`Delete “${lecture.title}”?`}
-                      confirmLabel="Confirm delete"
-                      cancelLabel="Keep lecture"
+                      confirmLabel="Delete"
+                      cancelLabel="Keep"
                       onConfirm={() => confirmDeleteLecture(lecture.id)}
                       onCancel={() => setPendingDeleteId(null)}
                     />
                   ) : (
                     <View style={styles.row}>
-                      <Button label={`Edit ${lecture.title}`} variant="secondary" onPress={() => openLectureForm(lecture.id)} style={styles.grow} />
                       <Button
-                        label={`Delete ${lecture.title}`}
+                        label="Edit"
+                        accessibilityLabel={`Edit ${lecture.title}`}
+                        size="compact"
+                        variant="secondary"
+                        onPress={() => openLectureForm(lecture.id)}
+                      />
+                      <Button
+                        label="Delete"
+                        accessibilityLabel={`Delete ${lecture.title}`}
+                        size="compact"
                         variant="secondary"
                         onPress={() => confirmDeleteLecture(lecture.id)}
-                        style={styles.grow}
                       />
                     </View>
                   )}
@@ -261,7 +287,19 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 140,
   },
-  read: {
-    opacity: 0.84,
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  moduleCopy: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  lectureTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
 });

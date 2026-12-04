@@ -79,7 +79,7 @@ export function ProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel={draft.photo ? 'Change profile photo' : 'Add profile photo'}
               onPress={() => void choosePhoto()}
-              style={[styles.photoButton, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              style={[styles.photoButton, { backgroundColor: colors.muted, borderColor: colors.accent }]}>
               {draft.photo ? (
                 <Image accessibilityIgnoresInvertColors source={{ uri: draft.photo }} style={styles.photo} />
               ) : (
