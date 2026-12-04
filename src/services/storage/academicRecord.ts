@@ -1,9 +1,14 @@
 import { Platform } from 'react-native';
 
-import { parseAcademicRecord } from '@/features/academics/records';
+import { emptyAcademicRecord, parseAcademicRecord } from '@/features/academics/records';
 import type { AcademicRecord } from '@/features/academics/types';
 
-const storageKey = 'studymate-academic-record';
+const legacyKey = 'studymate-academic-record';
+const ownerKey = 'studymate-academic-record-owner';
+
+function accountKey(accountId: string) {
+  return `${legacyKey}-${accountId}`;
+}
 
 function webStorage() {
   try {
@@ -14,43 +19,63 @@ function webStorage() {
   }
 }
 
-async function readNative() {
+async function readNative(key: string) {
   const { File, Paths } = await import('expo-file-system');
-  const file = new File(Paths.document, `${storageKey}.json`);
+  const file = new File(Paths.document, `${key}.json`);
   if (!file.exists) return null;
   return file.text();
 }
 
-async function writeNative(value: string) {
+async function writeNative(key: string, value: string) {
   const { File, Paths } = await import('expo-file-system');
-  const file = new File(Paths.document, `${storageKey}.json`);
+  const file = new File(Paths.document, `${key}.json`);
   if (!file.exists) file.create();
   await file.write(value);
 }
 
-function parseRaw(raw: string | null) {
-  if (!raw) return parseAcademicRecord(null);
-  try {
-    return parseAcademicRecord(JSON.parse(raw) as unknown);
-  } catch {
-    return parseAcademicRecord(null);
-  }
+async function readRaw(key: string) {
+  if (Platform.OS === 'web') return webStorage()?.getItem(key) ?? null;
+  return readNative(key);
 }
 
-export async function readStoredAcademicRecord(): Promise<AcademicRecord> {
-  if (Platform.OS === 'web') {
-    return parseRaw(webStorage()?.getItem(storageKey) ?? null);
-  }
-  return parseRaw(await readNative());
-}
-
-export async function writeStoredAcademicRecord(record: AcademicRecord) {
-  const value = JSON.stringify(record);
+async function writeRaw(key: string, value: string) {
   if (Platform.OS === 'web') {
     const storage = webStorage();
     if (!storage) throw new Error('This browser cannot store academic records.');
-    storage.setItem(storageKey, value);
+    storage.setItem(key, value);
     return;
   }
-  await writeNative(value);
+  await writeNative(key, value);
+}
+
+function parseRaw(raw: string | null): AcademicRecord {
+  if (!raw) return emptyAcademicRecord();
+  try {
+    return parseAcademicRecord(JSON.parse(raw) as unknown);
+  } catch {
+    return emptyAcademicRecord();
+  }
+}
+
+function hasAcademicData(record: AcademicRecord) {
+  return record.modules.length > 0 || record.activities.length > 0;
+}
+
+export async function readStoredAcademicRecord(accountId: string): Promise<AcademicRecord> {
+  const saved = parseRaw(await readRaw(accountKey(accountId)));
+  if (hasAcademicData(saved)) return saved;
+
+  const owner = await readRaw(ownerKey);
+  if (owner) return saved;
+
+  const legacy = parseRaw(await readRaw(legacyKey));
+  if (!hasAcademicData(legacy)) return saved;
+
+  await writeRaw(accountKey(accountId), JSON.stringify(legacy));
+  await writeRaw(ownerKey, accountId);
+  return legacy;
+}
+
+export async function writeStoredAcademicRecord(accountId: string, record: AcademicRecord) {
+  await writeRaw(accountKey(accountId), JSON.stringify(record));
 }

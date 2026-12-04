@@ -1,5 +1,3 @@
-export const studentName: string | null = null;
-
 export function greetingFor(date: Date) {
   const hour = date.getHours();
   if (hour < 12) return 'Good morning';

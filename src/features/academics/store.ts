@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { useAccounts } from '@/features/account/store';
 import { readStoredAcademicRecord, writeStoredAcademicRecord } from '@/services/storage/academicRecord';
 
 import { emptyAcademicRecord, moduleDraftError, nextLectureTitle, parseCredits } from './records';
@@ -24,7 +25,9 @@ const serverRecord = emptyAcademicRecord();
 const serverSnapshot: AcademicSnapshot = { record: serverRecord, ready: false, error: null };
 let snapshot: AcademicSnapshot = serverSnapshot;
 const listeners = new Set<() => void>();
-let loading: Promise<void> | null = null;
+let boundAccountId: string | null = null;
+let loadedAccountId: string | null | undefined;
+let generation = 0;
 
 function emit(next: AcademicSnapshot) {
   snapshot = next;
@@ -32,9 +35,11 @@ function emit(next: AcademicSnapshot) {
 }
 
 function remember(record: AcademicRecord) {
+  const accountId = boundAccountId;
   emit({ record, ready: true, error: null });
-  void writeStoredAcademicRecord(record).catch(() => {
-    if (snapshot.record !== record) return;
+  if (!accountId) return;
+  void writeStoredAcademicRecord(accountId, record).catch(() => {
+    if (snapshot.record !== record || boundAccountId !== accountId) return;
     emit({
       record,
       ready: true,
@@ -68,25 +73,35 @@ export function getAcademicServerSnapshot() {
   return serverSnapshot;
 }
 
-export function loadAcademicRecord() {
-  if (!loading) {
-    loading = readStoredAcademicRecord()
-      .then((record) => {
-        if (snapshot.ready) return;
-        emit({ record, ready: true, error: null });
-      })
-      .catch(() => {
-        emit({
-          record: emptyAcademicRecord(),
-          ready: true,
-          error: 'Saved academic records could not be read.',
-        });
-      });
+export function reloadAcademicRecord(accountId: string | null) {
+  if (loadedAccountId === accountId && snapshot.ready && boundAccountId === accountId) {
+    return Promise.resolve();
   }
-  return loading;
+  const request = ++generation;
+  boundAccountId = accountId;
+  loadedAccountId = accountId;
+  if (!accountId) {
+    emit({ record: emptyAcademicRecord(), ready: true, error: null });
+    return Promise.resolve();
+  }
+  emit({ record: emptyAcademicRecord(), ready: false, error: null });
+  return readStoredAcademicRecord(accountId)
+    .then((record) => {
+      if (request !== generation) return;
+      emit({ record, ready: true, error: null });
+    })
+    .catch(() => {
+      if (request !== generation) return;
+      emit({
+        record: emptyAcademicRecord(),
+        ready: true,
+        error: 'Saved academic records could not be read.',
+      });
+    });
 }
 
 export function useAcademicRecord() {
+  const accounts = useAccounts();
   const current = useSyncExternalStore(
     subscribeAcademicRecord,
     getAcademicSnapshot,
@@ -94,13 +109,15 @@ export function useAcademicRecord() {
   );
 
   useEffect(() => {
-    void loadAcademicRecord();
-  }, []);
+    if (!accounts.ready) return;
+    void reloadAcademicRecord(accounts.activeId);
+  }, [accounts.ready, accounts.activeId]);
 
   return current;
 }
 
 function requireReady() {
+  if (!boundAccountId) return 'Sign in to save this academic record.';
   if (!snapshot.ready) return 'Academic records are still loading.';
   return null;
 }

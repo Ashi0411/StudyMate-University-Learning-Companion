@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+
+import { useAccounts } from '@/features/account/store';
 
 import { moduleHref, semesterHref } from '@/features/academics/AcademicsScreen';
 import { LectureProgress } from '@/features/academics/parts';
@@ -15,10 +17,11 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
-import { formatToday, greetingFor, studentName } from './model';
+import { formatToday, greetingFor } from './model';
 
 export function DashboardScreen() {
   const { colors } = useAppTheme();
+  const { active } = useAccounts();
   const { record, ready, error } = useAcademicRecord();
   const [now, setNow] = useState<Date | null>(null);
 
@@ -40,16 +43,20 @@ export function DashboardScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={studentName ? `${studentName}, open profile` : 'Add your name in profile'}
-          onPress={() => router.push('/profile')}
+          accessibilityLabel={active ? `${active.name}, open profile` : 'Open profile'}
+          onPress={() => router.push('/more')}
           style={[styles.profile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <SymbolView
-            name={{ ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' }}
-            tintColor={colors.primary}
-            size={28}
-          />
-          <AppText variant="caption" style={{ color: colors.primary }}>
-            {studentName ?? 'Add your name'}
+          {active?.photo ? (
+            <Image accessibilityIgnoresInvertColors source={{ uri: active.photo }} style={styles.profilePhoto} />
+          ) : (
+            <SymbolView
+              name={{ ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' }}
+              tintColor={colors.primary}
+              size={28}
+            />
+          )}
+          <AppText variant="caption" numberOfLines={2} style={{ color: colors.primary }}>
+            {active?.name ?? 'Profile'}
           </AppText>
         </Pressable>
       </View>
@@ -214,6 +221,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
+  },
+  profilePhoto: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
   },
   grid: {
     flexDirection: 'row',
