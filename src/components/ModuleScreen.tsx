@@ -1,23 +1,14 @@
-import { StyleSheet } from 'react-native';
-
-import { Text, View } from '@/components/Themed';
+import { AppText } from '@/components/AppText';
+import { Card } from '@/components/Card';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 export function ModuleScreen({ title }: { title: string }) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-    </View>
+    <ScreenContainer edges={['left', 'right', 'bottom']}>
+      <Card>
+        <AppText variant="heading">{title}</AppText>
+        <AppText tone="secondary">This section is ready for the next step.</AppText>
+      </Card>
+    </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-});

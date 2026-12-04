@@ -1,7 +1,9 @@
-import { Link } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { router } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { AppText } from '@/components/AppText';
+import { Card } from '@/components/Card';
+import { Header } from '@/components/Header';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 const links = [
   { href: '/login', label: 'Login' },
@@ -16,34 +18,13 @@ const links = [
 
 export default function MoreRoute() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>More</Text>
+    <ScreenContainer edges={['top', 'left', 'right']}>
+      <Header title="More" subtitle="The rest of your study tools." />
       {links.map((link) => (
-        <Link key={link.href} href={link.href} style={styles.link}>
-          <Text style={styles.linkText}>{link.label}</Text>
-        </Link>
+        <Card key={link.href} onPress={() => router.push(link.href)}>
+          <AppText variant="label">{link.label}</AppText>
+        </Card>
       ))}
-    </View>
+    </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 8,
-  },
-  linkText: {
-    fontSize: 16,
-    color: '#2e78b7',
-  },
-});

@@ -1,9 +1,12 @@
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
+import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 
 export {
@@ -34,7 +37,9 @@ export default function RootLayout() {
     }
   }, [loaded]);
 
-  if (!loaded) {
+  // On web the server treats fonts as ready, while the browser's first render does not.
+  // Waiting here makes those two renders disagree. SpaceMono is not used by the UI.
+  if (!loaded && Platform.OS !== 'web') {
     return null;
   }
 
@@ -43,11 +48,38 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme];
+  const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.primary,
+    },
+  };
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/login" options={{ title: 'Login' }} />
+        <Stack.Screen name="(auth)/register" options={{ title: 'Register' }} />
+        <Stack.Screen name="gpa" options={{ title: 'GPA Calculator' }} />
+        <Stack.Screen name="timetable" options={{ title: 'Timetable' }} />
+        <Stack.Screen name="english-planner" options={{ title: 'English Learning Planner' }} />
+        <Stack.Screen name="learning-planner" options={{ title: 'AI Learning Planner' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       </Stack>
     </ThemeProvider>
   );

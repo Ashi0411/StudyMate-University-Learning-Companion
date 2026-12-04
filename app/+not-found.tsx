@@ -1,40 +1,33 @@
 import { Link, Stack } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { AppText } from '@/components/AppText';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { spacing } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/useAppTheme';
 
 export default function NotFoundScreen() {
+  const { colors } = useAppTheme();
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
-
+      <Stack.Screen options={{ title: 'Not found' }} />
+      <ScreenContainer edges={['left', 'right', 'bottom']}>
+        <AppText variant="heading">This screen doesn't exist.</AppText>
         <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
+          <AppText variant="label" style={{ color: colors.primary }}>
+            Go to dashboard
+          </AppText>
         </Link>
-      </View>
+      </ScreenContainer>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
   link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
+    minHeight: 48,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
   },
 });
