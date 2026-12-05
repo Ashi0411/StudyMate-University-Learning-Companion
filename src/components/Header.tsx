@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { AppLogo } from '@/components/AppLogo';
 import { AppText } from '@/components/AppText';
-import { radius, spacing } from '@/constants/theme';
-import { useAppTheme } from '@/hooks/useAppTheme';
+import { spacing } from '@/constants/theme';
 
 type HeaderProps = {
   title: string;
@@ -10,12 +10,14 @@ type HeaderProps = {
 };
 
 export function Header({ title, subtitle }: HeaderProps) {
-  const { colors } = useAppTheme();
-
   return (
     <View style={styles.header}>
-      <View style={[styles.mark, { backgroundColor: colors.accent }]} />
-      <AppText variant="title">{title}</AppText>
+      <View style={styles.titleRow}>
+        <AppLogo size={32} />
+        <AppText variant="title" style={styles.title}>
+          {title}
+        </AppText>
+      </View>
       {subtitle ? <AppText tone="secondary">{subtitle}</AppText> : null}
     </View>
   );
@@ -25,9 +27,12 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.xs,
   },
-  mark: {
-    width: 36,
-    height: 4,
-    borderRadius: radius.pill,
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  title: {
+    flex: 1,
   },
 });

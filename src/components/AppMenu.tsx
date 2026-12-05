@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AppLogo } from '@/components/AppLogo';
 import { AppText } from '@/components/AppText';
 import { control, radius, spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -49,7 +50,7 @@ export function AppMenu() {
           <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.panelHeader}>
               <View style={styles.brand}>
-                <View style={[styles.mark, { backgroundColor: colors.accent }]} />
+                <AppLogo size={42} />
                 <AppText variant="heading">StudyMate</AppText>
               </View>
               <Pressable
@@ -179,12 +180,9 @@ const styles = StyleSheet.create({
   },
   brand: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-  },
-  mark: {
-    width: 36,
-    height: 4,
-    borderRadius: radius.pill,
   },
   close: {
     minHeight: 40,

@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edges } from 'react-native-safe-area-context';
 
+import { AppLogo } from '@/components/AppLogo';
 import { AppMenu } from '@/components/AppMenu';
+import { AppText } from '@/components/AppText';
 import { spacing } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
@@ -26,20 +28,20 @@ export function ScreenContainer({
 
   return (
     <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: colors.background }]}>
-      {showMenu ? (
-        <View style={styles.menuBar}>
-          <AppMenu />
-        </View>
-      ) : null}
+      <View style={styles.menuBar}>
+        {showMenu ? <AppMenu /> : null}
+        <AppLogo size={36} />
+        <AppText variant="label">StudyMate</AppText>
+      </View>
       {scroll ? (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={[styles.content, showMenu ? styles.contentUnderMenu : null, contentStyle]}
+          contentContainerStyle={[styles.content, styles.contentUnderMenu, contentStyle]}
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.content, styles.fill, showMenu ? styles.contentUnderMenu : null, contentStyle]}>{children}</View>
+        <View style={[styles.content, styles.fill, styles.contentUnderMenu, contentStyle]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -65,6 +67,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 880,
     alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
