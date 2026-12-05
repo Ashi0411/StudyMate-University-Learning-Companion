@@ -7,39 +7,86 @@ import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { Input } from '@/components/Input';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { registerAccount, useAccounts } from '@/features/account/store';
+import { PasswordField } from '@/features/auth/PasswordField';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { signUp } from '@/services/supabase/auth';
 
 export function RegisterScreen() {
-  const { ready, error: storageError } = useAccounts();
-  const [name, setName] = useState('');
+  const { colors } = useAppTheme();
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [university, setUniversity] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  function createAccount() {
-    const result = registerAccount({ name, password, university });
-    setError(result);
-    if (!result) router.replace('/more');
+  async function submit() {
+    setError(null);
+    setNotice(null);
+    if (!fullName.trim()) {
+      setError('Enter your full name.');
+      return;
+    }
+    if (!email.trim() || !email.includes('@')) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Use at least 6 characters for the password.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('The passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    const result = await signUp(email, password, fullName);
+    setLoading(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    if (result.data.needsEmailVerification) {
+      setNotice('Account created. Check your email and open the verification link before you sign in.');
+      return;
+    }
+    router.replace('/more');
   }
 
   return (
     <ScreenContainer edges={['left', 'right', 'bottom']}>
-      <Header title="Create account" subtitle="This account stays on this device." />
-      {storageError ? <AppText tone="secondary">{storageError}</AppText> : null}
+      <Header title="Create account" subtitle="Use the same email on your laptop and your phone." />
       <Card>
-        <Input label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" />
+        <Input label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" placeholder="Your name" />
         <Input
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoComplete="email"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          placeholder="you@university.edu"
+        />
+        <PasswordField
           label="Password"
           value={password}
           onChangeText={setPassword}
-          secureTextEntry
           autoComplete="new-password"
           placeholder="At least 6 characters"
         />
-        <Input label="University" value={university} onChangeText={setUniversity} placeholder="Optional" />
+        <PasswordField
+          label="Confirm password"
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          autoComplete="new-password"
+          placeholder="Repeat your password"
+        />
         {error ? <AppText tone="secondary">{error}</AppText> : null}
-        <Button label="Create account" onPress={createAccount} disabled={!ready} />
-        <Button label="Login" variant="secondary" onPress={() => router.push('/login')} />
+        {notice ? <AppText style={{ color: colors.success }}>{notice}</AppText> : null}
+        <Button label="Create account" onPress={() => void submit()} loading={loading} />
+        <Button label="Login" variant="secondary" onPress={() => router.push('/login')} disabled={loading} />
       </Card>
     </ScreenContainer>
   );
