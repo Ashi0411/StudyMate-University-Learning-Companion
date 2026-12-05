@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -127,28 +127,34 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
           const confirming = pendingDeleteId === module.id;
           return (
             <Card key={module.id}>
-              <View style={styles.moduleTop}>
-                <View style={styles.moduleCopy}>
-                  {module.code ? (
-                    <View style={[styles.code, { backgroundColor: colors.sky }]}>
-                      <AppText variant="caption" style={{ color: colors.skyInk }}>
-                        {module.code}
-                      </AppText>
-                    </View>
-                  ) : null}
-                  <AppText variant="label">{module.name}</AppText>
-                  <AppText variant="caption" tone="secondary">
-                    {formatCredits(module.credits)} credits
-                    {module.grade ? ` · Grade point ${formatGradePoint(module.grade)}` : ' · No grade yet'}
-                  </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${module.name}`}
+                onPress={() => router.push(moduleHref(module.id))}
+                style={({ pressed }) => [styles.openArea, pressed ? styles.pressed : null]}>
+                <View style={styles.moduleTop}>
+                  <View style={styles.moduleCopy}>
+                    {module.code ? (
+                      <View style={[styles.code, { backgroundColor: colors.sky }]}>
+                        <AppText variant="caption" style={{ color: colors.skyInk }}>
+                          {module.code}
+                        </AppText>
+                      </View>
+                    ) : null}
+                    <AppText variant="label">{module.name}</AppText>
+                    <AppText variant="caption" tone="secondary">
+                      {formatCredits(module.credits)} credits
+                      {module.grade ? ` · Grade point ${formatGradePoint(module.grade)}` : ' · No grade yet'}
+                    </AppText>
+                  </View>
+                  <View style={[styles.grade, { backgroundColor: module.grade ? colors.lilac : colors.lemon }]}>
+                    <AppText variant="label" style={{ color: module.grade ? colors.lilacInk : colors.lemonInk }}>
+                      {module.grade ?? '—'}
+                    </AppText>
+                  </View>
                 </View>
-                <View style={[styles.grade, { backgroundColor: module.grade ? colors.lilac : colors.lemon }]}>
-                  <AppText variant="label" style={{ color: module.grade ? colors.lilacInk : colors.lemonInk }}>
-                    {module.grade ?? '—'}
-                  </AppText>
-                </View>
-              </View>
-              <LectureProgress lectures={module.lectures} variant="compact" />
+                <LectureProgress lectures={module.lectures} variant="compact" />
+              </Pressable>
               {confirming ? (
                 <ConfirmActions
                   message={`Delete “${module.name}”?`}
@@ -159,13 +165,6 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
                 />
               ) : (
                 <View style={styles.row}>
-                  <Button
-                    label="Open"
-                    accessibilityLabel={`Open ${module.name}`}
-                    size="compact"
-                    variant="secondary"
-                    onPress={() => router.push(moduleHref(module.id))}
-                  />
                   <Button
                     label="Edit"
                     accessibilityLabel={`Edit ${module.name}`}
@@ -195,6 +194,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  openArea: {
+    gap: spacing.sm,
+  },
+  pressed: {
+    opacity: 0.72,
   },
   moduleTop: {
     flexDirection: 'row',
