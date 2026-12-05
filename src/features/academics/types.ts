@@ -16,12 +16,12 @@ export const gradeScale = [
 export type GradeLetter = (typeof gradeScale)[number]['grade'];
 
 export const readingStatuses = [
-  { status: 'not_read', label: 'Not Read', mark: '📖' },
-  { status: 'read', label: 'Read', mark: '✅' },
+  { status: 'read', label: 'Read', mark: '📖' },
   { status: 'needs_revision', label: 'Need Revision', mark: '🔁' },
+  { status: 'complete', label: 'Complete', mark: '✅' },
 ] as const;
 
-export type ReadingStatus = (typeof readingStatuses)[number]['status'];
+export type ReadingStatus = 'not_read' | (typeof readingStatuses)[number]['status'];
 
 export type Lecture = {
   id: string;

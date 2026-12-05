@@ -43,17 +43,26 @@ export function readingLabel(status: ReadingStatus) {
   return match ? `${match.mark} ${match.label}` : status;
 }
 
+export function statusProgress(status: ReadingStatus) {
+  if (status === 'complete') return 1;
+  if (status === 'read' || status === 'needs_revision') return 0.5;
+  return 0;
+}
+
 export function lectureStats(lectures: Lecture[]) {
   const read = lectures.filter((lecture) => lecture.status === 'read').length;
   const unread = lectures.filter((lecture) => lecture.status === 'not_read').length;
   const revision = lectures.filter((lecture) => lecture.status === 'needs_revision').length;
+  const complete = lectures.filter((lecture) => lecture.status === 'complete').length;
   const total = lectures.length;
+  const progress = lectures.reduce((sum, lecture) => sum + statusProgress(lecture.status), 0);
   return {
     total,
     read,
     unread,
     revision,
-    ratio: total === 0 ? null : read / total,
+    complete,
+    ratio: total === 0 ? null : progress / total,
   };
 }
 
@@ -148,7 +157,7 @@ export function parseSemesterParam(value: string | string[] | undefined): Semest
 }
 
 function isReadingStatus(value: unknown): value is ReadingStatus {
-  return readingStatuses.some((item) => item.status === value);
+  return value === 'not_read' || readingStatuses.some((item) => item.status === value);
 }
 
 function isGrade(value: unknown): value is GradeLetter {

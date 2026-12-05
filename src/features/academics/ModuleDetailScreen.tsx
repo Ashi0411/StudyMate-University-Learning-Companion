@@ -227,9 +227,10 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
                     <AppText variant="caption" tone="secondary">
                       {String(index + 1).padStart(2, '0')}
                     </AppText>
-                    <ReadingBadge status={lecture.status} />
+                    {lecture.status === 'not_read' ? null : <ReadingBadge status={lecture.status} />}
                   </View>
                   <AppText variant="label">{lecture.title}</AppText>
+                  <LectureProgress lectures={[lecture]} variant="compact" />
                   <View style={styles.row}>
                     {readingStatuses.map((status) => (
                       <ChoiceButton

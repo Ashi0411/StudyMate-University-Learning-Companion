@@ -266,7 +266,7 @@ export function setLectureStatus(moduleId: string, lectureId: string, status: Re
   withActivity(
     snapshot.record,
     {
-      summary: `Marked ${lecture.title} as ${status === 'read' ? 'Read' : status === 'needs_revision' ? 'Need Revision' : 'Not Read'}`,
+      summary: `Marked ${lecture.title} as ${status === 'complete' ? 'Complete' : status === 'read' ? 'Read' : status === 'needs_revision' ? 'Need Revision' : 'Not Read'}`,
       year: current.year,
       semester: current.semester,
       moduleId: current.id,

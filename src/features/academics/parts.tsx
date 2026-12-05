@@ -105,8 +105,9 @@ export function ReadingBadge({ status }: { status: ReadingStatus }) {
   const { colors } = useAppTheme();
   const palette = {
     not_read: { background: colors.neutralSoft, foreground: colors.neutral },
-    read: { background: colors.successSoft, foreground: colors.success },
+    read: { background: colors.sky, foreground: colors.skyInk },
     needs_revision: { background: colors.warningSoft, foreground: colors.warning },
+    complete: { background: colors.successSoft, foreground: colors.success },
   }[status];
   const label = readingStatuses.find((item) => item.status === status)?.label ?? status;
 
@@ -121,7 +122,8 @@ export function ReadingBadge({ status }: { status: ReadingStatus }) {
 }
 
 export function statusPalette(status: ReadingStatus, colors: ReturnType<typeof useAppTheme>['colors']) {
-  if (status === 'read') return { background: colors.successSoft, foreground: colors.success };
+  if (status === 'complete') return { background: colors.successSoft, foreground: colors.success };
+  if (status === 'read') return { background: colors.sky, foreground: colors.skyInk };
   if (status === 'needs_revision') return { background: colors.warningSoft, foreground: colors.warning };
   return { background: colors.neutralSoft, foreground: colors.neutral };
 }
@@ -163,8 +165,8 @@ export function LectureProgress({ lectures, variant = 'full' }: { lectures: Lect
   const stats = lectureStats(lectures);
   const summary =
     stats.ratio === null
-      ? 'Add lectures to track reading progress.'
-      : `${stats.read} of ${stats.total} lectures read · ${formatPercent(stats.ratio)}`;
+      ? 'Add lectures to track progress.'
+      : `${stats.complete} of ${stats.total} complete · ${formatPercent(stats.ratio)}`;
 
   if (variant === 'compact') {
     return (
@@ -182,8 +184,8 @@ export function LectureProgress({ lectures, variant = 'full' }: { lectures: Lect
       <View style={styles.row}>
         <Stat label="Total" value={String(stats.total)} />
         <Stat label="Read" value={String(stats.read)} tone="read" />
-        <Stat label="Unread" value={String(stats.unread)} tone="unread" />
         <Stat label="Revision" value={String(stats.revision)} tone="revision" />
+        <Stat label="Complete" value={String(stats.complete)} tone="complete" />
       </View>
       <AppText tone="secondary">{summary}</AppText>
       <ProgressTrack ratio={stats.ratio} />
@@ -220,11 +222,19 @@ function Stat({
 }: {
   label: string;
   value: string;
-  tone?: 'default' | 'read' | 'unread' | 'revision';
+  tone?: 'default' | 'read' | 'unread' | 'revision' | 'complete';
 }) {
   const { colors } = useAppTheme();
   const color =
-    tone === 'read' ? colors.success : tone === 'revision' ? colors.warning : tone === 'unread' ? colors.neutral : colors.text;
+    tone === 'complete'
+      ? colors.success
+      : tone === 'read'
+        ? colors.skyInk
+        : tone === 'revision'
+          ? colors.warning
+          : tone === 'unread'
+            ? colors.neutral
+            : colors.text;
 
   return (
     <View style={styles.stat}>
