@@ -1,3 +1,13 @@
+import { NativeModules } from 'react-native';
+
+type ProfilePhotoModule = {
+  pick: () => Promise<string | null>;
+};
+
 export function pickProfilePhoto(): Promise<string | null> {
-  return Promise.reject(new Error('Profile photos can be chosen in the web app on this project setup.'));
+  const picker = NativeModules.ProfilePhoto as ProfilePhotoModule | undefined;
+  if (!picker) {
+    return Promise.reject(new Error('The photo library is not available in this app build.'));
+  }
+  return picker.pick();
 }
