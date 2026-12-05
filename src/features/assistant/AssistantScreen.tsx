@@ -1,20 +1,175 @@
-import { AppLogo } from '@/components/AppLogo';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+
 import { AppText } from '@/components/AppText';
-import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { radius, spacing } from '@/constants/theme';
+import { StorageNotice } from '@/features/academics/parts';
+import { useAcademicRecord } from '@/features/academics/store';
+import { useAppTheme } from '@/hooks/useAppTheme';
+
+import { replyTo } from './answer';
+
+type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+};
+
+const suggestions = [
+  'What is my CGPA?',
+  'What do I need for a first class?',
+  'What grade is Computer Networks?',
+];
+
+const welcome: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  text: 'You have already come a long way. Ask about your CGPA, a module, or a first class. I use your saved grades, and I will keep cheering you on. First class means CGPA 3.70 or above.',
+};
 
 export function AssistantScreen() {
+  const { colors } = useAppTheme();
+  const academic = useAcademicRecord();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const nextId = useRef(0);
+  const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([welcome]);
+
+  useEffect(() => {
+    scroller.current?.scrollToEnd({ animated: true });
+  }, [messages]);
+
+  function send(text?: string) {
+    const question = (text ?? draft).trim();
+    if (!question || !academic.ready) return;
+    nextId.current += 1;
+    const userId = `user-${nextId.current}`;
+    nextId.current += 1;
+    const answerId = `assistant-${nextId.current}`;
+    setMessages((current) => [
+      ...current,
+      { id: userId, role: 'user', text: question },
+      { id: answerId, role: 'assistant', text: replyTo(academic.record.modules, question) },
+    ]);
+    setDraft('');
+  }
+
   return (
-    <ScreenContainer edges={['top', 'left', 'right']}>
-      <Header title="AI Learning Assistant" subtitle="Summaries, explanations, and practice questions." />
-      <Card>
-        <AppLogo size={72} />
-        <AppText variant="heading">Not connected</AppText>
-        <AppText tone="secondary">
-          Summaries and questions will be available after an AI provider is connected.
-        </AppText>
-      </Card>
+    <ScreenContainer scroll={false} edges={['top', 'left', 'right']}>
+      <Header title="Assistant" subtitle="Honest answers, and encouragement." />
+      <StorageNotice message={academic.error} />
+      <ScrollView
+        ref={scroller}
+        style={styles.thread}
+        contentContainerStyle={styles.threadContent}
+        keyboardShouldPersistTaps="handled">
+        {messages.map((message) => {
+          const mine = message.role === 'user';
+          return (
+            <View
+              key={message.id}
+              style={[
+                styles.bubble,
+                mine ? styles.mine : styles.theirs,
+                {
+                  backgroundColor: mine ? colors.primary : colors.surface,
+                  borderColor: mine ? colors.primary : colors.border,
+                },
+              ]}>
+              <AppText tone={mine ? 'inverse' : 'default'}>{message.text}</AppText>
+            </View>
+          );
+        })}
+      </ScrollView>
+      <View style={styles.suggestions}>
+        {suggestions.map((suggestion) => (
+          <Pressable
+            key={suggestion}
+            accessibilityRole="button"
+            accessibilityLabel={suggestion}
+            disabled={!academic.ready}
+            onPress={() => send(suggestion)}
+            style={({ pressed }) => [
+              styles.suggestion,
+              { backgroundColor: colors.lilac, opacity: pressed ? 0.72 : 1 },
+            ]}>
+            <AppText variant="caption" style={{ color: colors.lilacInk }}>
+              {suggestion}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.composer}>
+        <TextInput
+          accessibilityLabel="Message"
+          placeholder="Ask about a module or first class"
+          placeholderTextColor={colors.textSecondary}
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={() => send()}
+          returnKeyType="send"
+          style={[
+            styles.input,
+            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        />
+        <Button
+          label="Send"
+          accessibilityLabel="Send message"
+          size="compact"
+          disabled={!draft.trim() || !academic.ready}
+          onPress={() => send()}
+        />
+      </View>
     </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  thread: {
+    flex: 1,
+  },
+  threadContent: {
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  bubble: {
+    maxWidth: '88%',
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  mine: {
+    alignSelf: 'flex-end',
+  },
+  theirs: {
+    alignSelf: 'flex-start',
+  },
+  suggestions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  suggestion: {
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  input: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg,
+    fontSize: 16,
+  },
+});
