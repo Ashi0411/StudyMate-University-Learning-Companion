@@ -16,8 +16,6 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 
 const emptyProfile: AccountProfile = {
   name: '',
-  email: '',
-  studentId: '',
   university: '',
   photo: null,
 };
@@ -33,8 +31,6 @@ export function ProfileScreen() {
     if (!active) return;
     setDraft({
       name: active.name,
-      email: active.email,
-      studentId: active.studentId,
       university: active.university,
       photo: active.photo,
     });
@@ -90,7 +86,7 @@ export function ProfileScreen() {
             </Pressable>
             <View style={styles.identityCopy}>
               <AppText variant="heading">{draft.name || active.name}</AppText>
-              <AppText tone="secondary">{draft.email || active.email}</AppText>
+              {draft.university ? <AppText tone="secondary">{draft.university}</AppText> : null}
             </View>
           </View>
           <Button label={draft.photo ? 'Change photo' : 'Add photo'} variant="secondary" onPress={() => void choosePhoto()} />
@@ -105,19 +101,6 @@ export function ProfileScreen() {
             />
           ) : null}
           <Input label="Name" value={draft.name} onChangeText={(name) => setDraft((current) => ({ ...current, name }))} />
-          <Input
-            label="Email"
-            value={draft.email}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            onChangeText={(email) => setDraft((current) => ({ ...current, email }))}
-          />
-          <Input
-            label="Student ID"
-            value={draft.studentId}
-            onChangeText={(studentId) => setDraft((current) => ({ ...current, studentId }))}
-            placeholder="Optional"
-          />
           <Input
             label="University"
             value={draft.university}
@@ -164,7 +147,6 @@ export function ProfileScreen() {
                   </View>
                   <View style={styles.identityCopy}>
                     <AppText variant="label">{account.name}</AppText>
-                    <AppText tone="secondary">{account.email}</AppText>
                     {account.university ? <AppText variant="caption" tone="secondary">{account.university}</AppText> : null}
                   </View>
                 </View>

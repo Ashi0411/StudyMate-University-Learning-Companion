@@ -15,8 +15,6 @@ export type AccountDirectory = {
 
 export type AccountProfile = {
   name: string;
-  email: string;
-  studentId: string;
   university: string;
   photo: string | null;
 };

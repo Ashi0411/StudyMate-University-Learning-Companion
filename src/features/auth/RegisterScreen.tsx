@@ -12,12 +12,12 @@ import { registerAccount, useAccounts } from '@/features/account/store';
 export function RegisterScreen() {
   const { ready, error: storageError } = useAccounts();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [university, setUniversity] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function createAccount() {
-    const result = registerAccount({ name, email, password });
+    const result = registerAccount({ name, password, university });
     setError(result);
     if (!result) router.replace('/more');
   }
@@ -29,15 +29,6 @@ export function RegisterScreen() {
       <Card>
         <Input label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" />
         <Input
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          placeholder="you@university.edu"
-        />
-        <Input
           label="Password"
           value={password}
           onChangeText={setPassword}
@@ -45,6 +36,7 @@ export function RegisterScreen() {
           autoComplete="new-password"
           placeholder="At least 6 characters"
         />
+        <Input label="University" value={university} onChangeText={setUniversity} placeholder="Optional" />
         {error ? <AppText tone="secondary">{error}</AppText> : null}
         <Button label="Create account" onPress={createAccount} disabled={!ready} />
         <Button label="Login" variant="secondary" onPress={() => router.push('/login')} />

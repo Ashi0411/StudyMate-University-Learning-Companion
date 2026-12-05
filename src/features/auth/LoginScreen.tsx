@@ -11,12 +11,12 @@ import { loginAccount, useAccounts } from '@/features/account/store';
 
 export function LoginScreen() {
   const { ready, error: storageError } = useAccounts();
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function signIn() {
-    const result = loginAccount(email, password);
+    const result = loginAccount(name, password);
     setError(result);
     if (!result) router.replace('/more');
   }
@@ -26,15 +26,7 @@ export function LoginScreen() {
       <Header title="Login" subtitle="Use an account saved on this device." />
       {storageError ? <AppText tone="secondary">{storageError}</AppText> : null}
       <Card>
-        <Input
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          placeholder="you@university.edu"
-        />
+        <Input label="Name" value={name} onChangeText={setName} autoComplete="name" placeholder="Your name" />
         <Input
           label="Password"
           value={password}

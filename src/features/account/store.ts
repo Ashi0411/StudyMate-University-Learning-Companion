@@ -41,14 +41,6 @@ export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function emailError(email: string) {
-  const normalized = normalizeEmail(email);
-  if (!normalized || !normalized.includes('@') || normalized.startsWith('@') || normalized.endsWith('@')) {
-    return 'Enter a valid email address.';
-  }
-  return null;
-}
-
 export function subscribeAccounts(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -62,11 +54,56 @@ export function getAccountServerSnapshot() {
   return serverSnapshot;
 }
 
+const ashiPassword = 'ashii2004';
+
+function isAshi(account: Account) {
+  return normalizeEmail(account.email) === 'ashi@university.edu' || account.name.trim().toLowerCase() === 'ashi';
+}
+
+function signedInAsAshi(directory: AccountDirectory): AccountDirectory {
+  const existing = directory.accounts.find(isAshi);
+  const account: Account = existing
+    ? {
+        ...existing,
+        name: existing.name.trim() || 'Ashi',
+        password: ashiPassword,
+        university: existing.university.trim() || 'University of Colombo',
+      }
+    : {
+        id: 'ashi',
+        name: 'Ashi',
+        email: '',
+        password: ashiPassword,
+        photo: null,
+        studentId: '',
+        university: 'University of Colombo',
+      };
+  const unchanged =
+    existing !== undefined &&
+    existing.name === account.name &&
+    existing.password === account.password &&
+    existing.university === account.university;
+  const accounts = unchanged
+    ? directory.accounts
+    : existing
+      ? directory.accounts.map((item) => (item.id === existing.id ? account : item))
+      : [...directory.accounts, account];
+  const activeId =
+    directory.activeId && accounts.some((item) => item.id === directory.activeId) ? directory.activeId : account.id;
+  if (accounts === directory.accounts && activeId === directory.activeId) return directory;
+  return { accounts, activeId };
+}
+
 export function loadAccounts() {
   if (!loading) {
     loading = readStoredAccounts()
       .then((directory) => {
         if (snapshot.ready) return;
+        const next = signedInAsAshi(directory);
+        if (next !== directory) {
+          remember(next);
+          return;
+        }
         emit({ directory, ready: true, error: null });
       })
       .catch(() => {
@@ -102,26 +139,24 @@ function requireReady() {
   return null;
 }
 
-export function registerAccount(input: { name: string; email: string; password: string }) {
+export function registerAccount(input: { name: string; password: string; university?: string }) {
   const loadingError = requireReady();
   if (loadingError) return loadingError;
   const name = input.name.trim();
   if (!name) return 'Enter your name.';
-  const emailProblem = emailError(input.email);
-  if (emailProblem) return emailProblem;
   if (input.password.trim().length < 6) return 'Use at least 6 characters for the password.';
-  const email = normalizeEmail(input.email);
-  if (snapshot.directory.accounts.some((account) => normalizeEmail(account.email) === email)) {
-    return 'An account with this email already exists.';
-  }
+  const duplicate = snapshot.directory.accounts.some(
+    (account) => account.name.trim().toLowerCase() === name.toLowerCase(),
+  );
+  if (duplicate) return 'An account with this name already exists.';
   const account: Account = {
     id: createId(),
     name,
-    email,
+    email: '',
     password: input.password,
     photo: null,
     studentId: '',
-    university: '',
+    university: input.university?.trim() ?? '',
   };
   remember({
     accounts: [...snapshot.directory.accounts, account],
@@ -130,15 +165,14 @@ export function registerAccount(input: { name: string; email: string; password: 
   return null;
 }
 
-export function loginAccount(emailInput: string, password: string) {
+export function loginAccount(nameInput: string, password: string) {
   const loadingError = requireReady();
   if (loadingError) return loadingError;
-  const emailProblem = emailError(emailInput);
-  if (emailProblem) return emailProblem;
+  const name = nameInput.trim().toLowerCase();
+  if (!name) return 'Enter your name.';
   if (!password) return 'Enter your password.';
-  const email = normalizeEmail(emailInput);
-  const account = snapshot.directory.accounts.find((item) => normalizeEmail(item.email) === email);
-  if (!account) return 'No account uses that email.';
+  const account = snapshot.directory.accounts.find((item) => item.name.trim().toLowerCase() === name);
+  if (!account) return 'No account uses that name.';
   if (account.password !== password) return 'That password does not match.';
   remember({ ...snapshot.directory, activeId: account.id });
   return null;
@@ -165,18 +199,13 @@ export function updateAccount(id: string, profile: AccountProfile) {
   if (!current) return 'That account is no longer on this device.';
   const name = profile.name.trim();
   if (!name) return 'Enter your name.';
-  const emailProblem = emailError(profile.email);
-  if (emailProblem) return emailProblem;
-  const email = normalizeEmail(profile.email);
   const duplicate = snapshot.directory.accounts.some(
-    (account) => account.id !== id && normalizeEmail(account.email) === email,
+    (account) => account.id !== id && account.name.trim().toLowerCase() === name.toLowerCase(),
   );
-  if (duplicate) return 'Another account already uses this email.';
+  if (duplicate) return 'Another account already uses this name.';
   const next: Account = {
     ...current,
     name,
-    email,
-    studentId: profile.studentId.trim(),
     university: profile.university.trim(),
     photo: profile.photo,
   };

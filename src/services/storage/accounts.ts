@@ -36,7 +36,6 @@ function isAccount(value: unknown): value is Account {
     typeof account.name === 'string' &&
     account.name.trim().length > 0 &&
     typeof account.email === 'string' &&
-    account.email.includes('@') &&
     typeof account.password === 'string' &&
     account.password.length > 0 &&
     (account.photo === null || typeof account.photo === 'string') &&
