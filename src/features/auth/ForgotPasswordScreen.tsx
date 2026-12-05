@@ -50,7 +50,7 @@ export function ForgotPasswordScreen() {
         {error ? <AppText tone="secondary">{error}</AppText> : null}
         {notice ? <AppText style={{ color: colors.success }}>{notice}</AppText> : null}
         <Button label="Send reset email" onPress={() => void submit()} loading={loading} />
-        <Button label="Back to login" variant="secondary" onPress={() => router.push('/login')} disabled={loading} />
+        <Button label="Back to login" variant="secondary" onPress={() => router.replace('/login')} disabled={loading} />
       </Card>
     </ScreenContainer>
   );

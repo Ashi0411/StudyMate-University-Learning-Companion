@@ -63,7 +63,7 @@ export function LoginScreen() {
         </Pressable>
         {error ? <AppText tone="secondary">{error}</AppText> : null}
         <Button label="Login" onPress={() => void submit()} loading={loading} />
-        <Button label="Create account" variant="secondary" onPress={() => router.push('/register')} disabled={loading} />
+        <Button label="Create account" variant="secondary" onPress={() => router.replace('/register')} disabled={loading} />
       </Card>
     </ScreenContainer>
   );

@@ -36,6 +36,9 @@ function failure(error: string): AuthFailure {
 }
 
 function fromAuthError(error: AuthError): AuthFailure {
+  if (error.code === 'email_not_confirmed') {
+    return failure('Confirm your email first. Open the verification link, then sign in.');
+  }
   return failure(error.message || 'Authentication failed.');
 }
 

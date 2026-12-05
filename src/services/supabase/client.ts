@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? '';
@@ -9,11 +10,19 @@ export const supabaseConfigError =
     ? null
     : 'Supabase is not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY.';
 
+const isWebServer = Platform.OS === 'web' && typeof window === 'undefined';
+
+const authStorage = {
+  getItem: (key: string) => (isWebServer ? Promise.resolve(null) : AsyncStorage.getItem(key)),
+  setItem: (key: string, value: string) => (isWebServer ? Promise.resolve() : AsyncStorage.setItem(key, value)),
+  removeItem: (key: string) => (isWebServer ? Promise.resolve() : AsyncStorage.removeItem(key)),
+};
+
 function createSupabaseClient(): SupabaseClient | null {
-  if (supabaseConfigError) return null;
+  if (supabaseConfigError || isWebServer) return null;
   return createClient(supabaseUrl, supabasePublishableKey, {
     auth: {
-      storage: AsyncStorage,
+      storage: authStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

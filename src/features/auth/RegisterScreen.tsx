@@ -86,7 +86,7 @@ export function RegisterScreen() {
         {error ? <AppText tone="secondary">{error}</AppText> : null}
         {notice ? <AppText style={{ color: colors.success }}>{notice}</AppText> : null}
         <Button label="Create account" onPress={() => void submit()} loading={loading} />
-        <Button label="Login" variant="secondary" onPress={() => router.push('/login')} disabled={loading} />
+        <Button label="Login" variant="secondary" onPress={() => router.replace('/login')} disabled={loading} />
       </Card>
     </ScreenContainer>
   );

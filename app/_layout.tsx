@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
+import { useAuthSession } from '@/features/auth/useAuthSession';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 export {
@@ -47,6 +48,8 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const { scheme: colorScheme, colors } = useAppTheme();
+  const authStatus = useAuthSession();
+  const signedIn = authStatus === 'authenticated';
   const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...baseTheme,
@@ -61,6 +64,14 @@ function RootLayoutNav() {
     },
   };
 
+  if (authStatus === 'loading') {
+    return (
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      </ThemeProvider>
+    );
+  }
+
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
@@ -69,18 +80,22 @@ function RootLayoutNav() {
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)/login" options={{ title: 'Login' }} />
-        <Stack.Screen name="(auth)/register" options={{ title: 'Register' }} />
-        <Stack.Screen name="(auth)/forgot-password" options={{ title: 'Forgot password' }} />
-        <Stack.Screen name="gpa" options={{ title: 'Academic Results' }} />
-        <Stack.Screen name="semester/[year]/[term]" options={{ title: 'Semester' }} />
-        <Stack.Screen name="module/[id]" options={{ title: 'Module' }} />
-        <Stack.Screen name="timetable" options={{ title: 'Timetable' }} />
-        <Stack.Screen name="english-planner" options={{ title: 'English Learning Planner' }} />
-        <Stack.Screen name="learning-planner" options={{ title: 'AI Learning Planner' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+        <Stack.Protected guard={signedIn} redirectTo="/login">
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="gpa" options={{ title: 'Academic Results' }} />
+          <Stack.Screen name="semester/[year]/[term]" options={{ title: 'Semester' }} />
+          <Stack.Screen name="module/[id]" options={{ title: 'Module' }} />
+          <Stack.Screen name="timetable" options={{ title: 'Timetable' }} />
+          <Stack.Screen name="english-planner" options={{ title: 'English Learning Planner' }} />
+          <Stack.Screen name="learning-planner" options={{ title: 'AI Learning Planner' }} />
+          <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+          <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn} redirectTo="/more">
+          <Stack.Screen name="(auth)/login" options={{ title: 'Login', headerBackVisible: false }} />
+          <Stack.Screen name="(auth)/register" options={{ title: 'Register', headerBackVisible: false }} />
+          <Stack.Screen name="(auth)/forgot-password" options={{ title: 'Forgot password', headerBackVisible: false }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

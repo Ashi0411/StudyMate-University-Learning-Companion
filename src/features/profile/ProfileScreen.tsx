@@ -14,6 +14,7 @@ import { deleteAccount, logoutAccount, switchAccount, updateAccount, useAccounts
 import type { AccountProfile } from '@/features/account/types';
 import { ConfirmActions } from '@/features/academics/parts';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { signOut } from '@/services/supabase/auth';
 
 const emptyProfile: AccountProfile = {
   name: '',
@@ -28,6 +29,7 @@ export function ProfileScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!active) return;
@@ -48,6 +50,18 @@ export function ProfileScreen() {
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : 'That photo could not be added.');
     }
+  }
+
+  async function logout() {
+    setFormError(null);
+    setSigningOut(true);
+    const result = await signOut();
+    setSigningOut(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    logoutAccount();
   }
 
   function saveProfile() {
@@ -112,7 +126,7 @@ export function ProfileScreen() {
           {formError ? <AppText tone="secondary">{formError}</AppText> : null}
           {saved ? <AppText tone="secondary">Profile saved on this device.</AppText> : null}
           <Button label="Save profile" onPress={saveProfile} />
-          <Button label="Logout" variant="secondary" onPress={logoutAccount} />
+          <Button label="Logout" variant="secondary" onPress={() => void logout()} loading={signingOut} />
         </Card>
       ) : (
         <Card>
