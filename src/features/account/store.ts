@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { removeStoredAcademicRecord } from '@/services/storage/academicRecord';
 import { emptyAccountDirectory, readStoredAccounts, writeStoredAccounts } from '@/services/storage/accounts';
 
 import type { Account, AccountDirectory, AccountProfile } from './types';
@@ -62,6 +63,7 @@ function isAshi(account: Account) {
 
 function signedInAsAshi(directory: AccountDirectory): AccountDirectory {
   const existing = directory.accounts.find(isAshi);
+  if (!existing && directory.accounts.length > 0) return directory;
   const account: Account = existing
     ? {
         ...existing,
@@ -181,6 +183,25 @@ export function loginAccount(nameInput: string, password: string) {
 export function logoutAccount() {
   if (!snapshot.ready) return;
   remember({ ...snapshot.directory, activeId: null });
+}
+
+export function deleteAccount(id: string) {
+  const loadingError = requireReady();
+  if (loadingError) return loadingError;
+  const account = snapshot.directory.accounts.find((item) => item.id === id);
+  if (!account) return 'That account is no longer on this device.';
+  const accounts = snapshot.directory.accounts.filter((item) => item.id !== id);
+  const activeId = snapshot.directory.activeId === id ? (accounts[0]?.id ?? null) : snapshot.directory.activeId;
+  remember({ accounts, activeId });
+  void removeStoredAcademicRecord(id).catch(() => {
+    if (snapshot.directory.accounts.some((item) => item.id === id)) return;
+    emit({
+      directory: snapshot.directory,
+      ready: true,
+      error: 'The account was removed, but its saved grades could not be cleared.',
+    });
+  });
+  return null;
 }
 
 export function switchAccount(id: string) {

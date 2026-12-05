@@ -97,3 +97,14 @@ export async function readStoredAcademicRecord(accountId: string | null): Promis
 export async function writeStoredAcademicRecord(accountId: string | null, record: AcademicRecord) {
   await writeRaw(storageKey(accountId), JSON.stringify(record));
 }
+
+export async function removeStoredAcademicRecord(accountId: string) {
+  const key = accountKey(accountId);
+  if (Platform.OS === 'web') {
+    webStorage()?.removeItem(key);
+    return;
+  }
+  const { File, Paths } = await import('expo-file-system');
+  const file = new File(Paths.document, `${key}.json`);
+  if (file.exists) file.delete();
+}

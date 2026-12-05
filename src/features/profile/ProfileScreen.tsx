@@ -10,8 +10,9 @@ import { Input } from '@/components/Input';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { control, radius, spacing } from '@/constants/theme';
 import { pickProfilePhoto } from '@/features/account/pickProfilePhoto';
-import { logoutAccount, switchAccount, updateAccount, useAccounts } from '@/features/account/store';
+import { deleteAccount, logoutAccount, switchAccount, updateAccount, useAccounts } from '@/features/account/store';
 import type { AccountProfile } from '@/features/account/types';
+import { ConfirmActions } from '@/features/academics/parts';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 const emptyProfile: AccountProfile = {
@@ -26,6 +27,7 @@ export function ProfileScreen() {
   const [draft, setDraft] = useState<AccountProfile>(emptyProfile);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -125,14 +127,17 @@ export function ProfileScreen() {
         <AppText variant="heading" accessibilityRole="header">
           Switch account
         </AppText>
-        {accounts.length === 0 ? (
+        <Button label="Add account" onPress={() => router.push('/register')} />
+        {accounts.filter((account) => account.id !== active?.id).length === 0 ? (
           <Card>
-            <AppText variant="label">No saved accounts</AppText>
-            <AppText tone="secondary">Create an account to keep a name, photo, and academic record here.</AppText>
+            <AppText variant="label">No other accounts</AppText>
+            <AppText tone="secondary">Add an account to switch to it here.</AppText>
           </Card>
         ) : (
-          accounts.map((account) => {
-            const current = account.id === active?.id;
+          accounts
+            .filter((account) => account.id !== active?.id)
+            .map((account) => {
+            const confirming = pendingDeleteId === account.id;
             return (
               <Card key={account.id} style={styles.accountCard}>
                 <View style={styles.identity}>
@@ -151,14 +156,34 @@ export function ProfileScreen() {
                   </View>
                 </View>
                 <Button
-                  label={current ? 'Current account' : `Switch to ${account.name}`}
+                  label={`Switch to ${account.name}`}
                   variant="secondary"
-                  disabled={current}
                   onPress={() => {
                     const result = switchAccount(account.id);
                     setFormError(result);
+                    setPendingDeleteId(null);
                   }}
                 />
+                {confirming ? (
+                  <ConfirmActions
+                    message={`Delete ${account.name}? This removes the account and its grades from this device.`}
+                    confirmLabel="Delete"
+                    cancelLabel="Keep"
+                    onConfirm={() => {
+                      const result = deleteAccount(account.id);
+                      setFormError(result);
+                      setPendingDeleteId(null);
+                    }}
+                    onCancel={() => setPendingDeleteId(null)}
+                  />
+                ) : (
+                  <Button
+                    label="Delete account"
+                    variant="secondary"
+                    accessibilityLabel={`Delete ${account.name}`}
+                    onPress={() => setPendingDeleteId(account.id)}
+                  />
+                )}
               </Card>
             );
           })
