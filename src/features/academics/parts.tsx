@@ -46,29 +46,39 @@ export function ConfirmActions({
 export function ChoiceButton({
   label,
   selected,
+  done = false,
   onPress,
   accent,
 }: {
   label: string;
   selected: boolean;
+  done?: boolean;
   onPress: () => void;
   accent?: { background: string; foreground: string };
 }) {
   const { colors } = useAppTheme();
+  const marked = selected || done;
   const backgroundColor = selected ? (accent?.background ?? colors.primary) : colors.surface;
-  const borderColor = selected ? (accent?.foreground ?? colors.primary) : colors.border;
-  const textColor = selected ? (accent?.foreground ?? colors.onPrimary) : colors.text;
+  const borderColor = marked ? (accent?.foreground ?? colors.primary) : colors.border;
+  const textColor = marked ? (accent?.foreground ?? colors.onPrimary) : colors.text;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityLabel={marked ? `${label}, done` : label}
+      accessibilityState={{ selected, checked: marked }}
       onPress={onPress}
       style={[styles.choice, { backgroundColor, borderColor }]}>
-      <AppText variant="label" style={[styles.choiceText, { color: textColor }]}>
-        {label}
-      </AppText>
+      <View style={styles.choiceContent}>
+        {marked ? (
+          <AppText variant="label" style={{ color: textColor }} accessibilityElementsHidden>
+            ✓
+          </AppText>
+        ) : null}
+        <AppText variant="label" style={[styles.choiceText, { color: textColor }]}>
+          {label}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
@@ -113,7 +123,9 @@ export function ReadingBadge({ status }: { status: ReadingStatus }) {
 
   return (
     <View style={[styles.badge, { backgroundColor: palette.background }]}>
-      <View style={[styles.dot, { backgroundColor: palette.foreground }]} />
+      <AppText variant="caption" style={{ color: palette.foreground, fontWeight: '700' }} accessibilityElementsHidden>
+        ✓
+      </AppText>
       <AppText variant="caption" style={{ color: palette.foreground, fontWeight: '600' }}>
         {label}
       </AppText>
@@ -263,9 +275,15 @@ const styles = StyleSheet.create({
     flexBasis: 108,
     borderWidth: 1,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  choiceContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
   },
   choiceText: {
     textAlign: 'center',
@@ -283,11 +301,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.pill,
   },
   semesterLink: {
     flexGrow: 1,

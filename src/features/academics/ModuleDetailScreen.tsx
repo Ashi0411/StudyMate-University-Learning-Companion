@@ -232,15 +232,19 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
                   <AppText variant="label">{lecture.title}</AppText>
                   <LectureProgress lectures={[lecture]} variant="compact" />
                   <View style={styles.row}>
-                    {readingStatuses.map((status) => (
-                      <ChoiceButton
-                        key={status.status}
-                        label={status.label}
-                        selected={lecture.status === status.status}
-                        accent={statusPalette(status.status, colors)}
-                        onPress={() => setLectureStatus(module.id, lecture.id, status.status)}
-                      />
-                    ))}
+                    {readingStatuses.map((status, step) => {
+                      const reached = readingStatuses.findIndex((item) => item.status === lecture.status);
+                      return (
+                        <ChoiceButton
+                          key={status.status}
+                          label={status.label}
+                          selected={lecture.status === status.status}
+                          done={reached >= step}
+                          accent={statusPalette(status.status, colors)}
+                          onPress={() => setLectureStatus(module.id, lecture.id, status.status)}
+                        />
+                      );
+                    })}
                   </View>
                   {confirming ? (
                     <ConfirmActions
