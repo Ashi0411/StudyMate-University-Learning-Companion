@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  Dimensions,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type KeyboardEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -24,6 +35,16 @@ const suggestions = [
   'Add lectures to Programming Fundamentals: Lecture 1, Lecture 2',
 ];
 
+function keyboardOverlap(event: KeyboardEvent) {
+  const screenHeight = Dimensions.get('screen').height;
+  const fromScreen = screenHeight - event.endCoordinates.screenY;
+  const candidates = [fromScreen, event.endCoordinates.height].filter(
+    (value) => value > 0 && value < screenHeight * 0.75,
+  );
+  if (candidates.length === 0) return 0;
+  return Math.max(...candidates);
+}
+
 const welcome: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
@@ -37,10 +58,24 @@ export function AssistantScreen() {
   const nextId = useRef(0);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([welcome]);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
-  }, [messages]);
+  }, [messages, keyboardHeight]);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(keyboardOverlap(event));
+    });
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   function send(text?: string) {
     const question = (text ?? draft).trim();
@@ -61,6 +96,7 @@ export function AssistantScreen() {
     <ScreenContainer scroll={false} edges={['top', 'left', 'right']}>
       <Header title="Assistant" subtitle="Honest answers, and encouragement." />
       <StorageNotice message={academic.error} />
+      <View style={[styles.chat, { marginBottom: keyboardHeight }]}>
       <ScrollView
         ref={scroller}
         style={styles.thread}
@@ -84,6 +120,7 @@ export function AssistantScreen() {
           );
         })}
       </ScrollView>
+      {keyboardHeight === 0 ? (
       <View style={styles.suggestions}>
         {suggestions.map((suggestion) => (
           <Pressable
@@ -102,6 +139,7 @@ export function AssistantScreen() {
           </Pressable>
         ))}
       </View>
+      ) : null}
       <View style={styles.composer}>
         <TextInput
           accessibilityLabel="Message"
@@ -124,11 +162,16 @@ export function AssistantScreen() {
           onPress={() => send()}
         />
       </View>
+      </View>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  chat: {
+    flex: 1,
+    gap: spacing.lg,
+  },
   thread: {
     flex: 1,
   },
