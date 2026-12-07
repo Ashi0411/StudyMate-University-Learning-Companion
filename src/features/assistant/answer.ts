@@ -1,19 +1,12 @@
-import {
-  academicSummary,
-  formatCredits,
-  formatGpa,
-  formatGradePoint,
-  gradePoint,
-  lectureStats,
-  modulesInSemester,
-  weightedGpa,
-} from '@/features/academics/records';
+import { nextLectureTitle, academicSummary, formatCredits, formatGpa, formatGradePoint, gradePoint, lectureStats, modulesInSemester, weightedGpa } from '@/features/academics/records';
+import { addLecture } from '@/features/academics/store';
 import {
   gradeScale,
   isSemesterNumber,
   isYearNumber,
   semesterLabel,
   type GradeLetter,
+  type Lecture,
   type Module,
   type SemesterNumber,
   type YearNumber,
@@ -147,6 +140,184 @@ function moduleTitle(module: Module) {
   return module.code ? `${module.name} (${module.code})` : module.name;
 }
 
+function wantsNewLectures(text: string) {
+  const hasAdd = /\b(add|create|insert|put|danna|karanna|karann)\b/i.test(text);
+  const hasLecture = /\b(lectures?|lec(?:ture)?\s*notes?|lecture\s*notes?|notes)\b/i.test(text);
+  return hasAdd && hasLecture;
+}
+
+function mentionedLectureCount(text: string) {
+  const match = text.match(/\b(\d{1,2})\s*(?:lectures?|lec(?:ture)?\s*notes?|lecture\s*notes?)\b/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value < 1 || value > 30) return null;
+  return value;
+}
+
+function splitNameList(raw: string) {
+  return raw
+    .split(/\r?\n|,|;|\band\b/i)
+    .map((part) => part.replace(/^\s*(?:\d+[\.)]|[-*])\s*/, '').replace(/[.,;]+$/g, '').trim())
+    .filter((part) => part.length > 1 && part.length <= 80)
+    .filter((part) => !/^(to|for|into|on|in|the|a|an|module|please)$/i.test(part))
+    .filter((part) => !/^to\s+/i.test(part));
+}
+
+function uniqueTitles(titles: string[]) {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const title of titles) {
+    const key = normalize(title);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(title.trim());
+  }
+  return result;
+}
+
+function titlesFromText(text: string) {
+  const colon = text.indexOf(':');
+  if (colon !== -1) {
+    const listed = uniqueTitles(splitNameList(text.slice(colon + 1)));
+    if (listed.length > 0) return { titles: listed, searchText: text.slice(0, colon) };
+  }
+  const named = text.match(/\b(?:named|called|names)\b\s+(.+)$/i);
+  if (named && named.index !== undefined) {
+    const listed = uniqueTitles(splitNameList(named[1]));
+    if (listed.length > 0) return { titles: listed, searchText: text.slice(0, named.index) };
+  }
+  const quoted = uniqueTitles([...text.matchAll(/["“]([^"”]{1,80})["”]/g)].map((match) => match[1].trim()));
+  if (quoted.length > 0) return { titles: quoted, searchText: text.replace(/["“][^"”]+["”]/g, ' ') };
+  const numbered = uniqueTitles(
+    [...text.matchAll(/\b(?:lecture|lec)\s+\d+[a-z]?(?:\s*[-:]\s*[^,\n;]{1,60})?/gi)].map((match) => match[0].trim()),
+  );
+  if (numbered.length > 0) {
+    let searchText = text;
+    for (const title of numbered) searchText = searchText.replace(title, ' ');
+    return { titles: numbered, searchText };
+  }
+  return { titles: [] as string[], searchText: text };
+}
+
+function withoutTitles(text: string, titles: string[]) {
+  let search = text;
+  for (const title of titles) search = search.split(title).join(' ');
+  return search;
+}
+
+function aimedAt(module: Module, text: string) {
+  const name = module.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const byName = new RegExp(`(?:to|ekat|for)\\s+${name}\\b|\\b${name}\\s+ekat`, 'i').test(text);
+  if (!module.code) return byName;
+  const code = module.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const byCode = new RegExp(`(?:to|ekat|for)\\s+${code}\\b|\\b${code}\\s+ekat`, 'i').test(text);
+  return byName || byCode;
+}
+
+function destinationModule(modules: Module[], text: string) {
+  const matches = findModules(modules, text);
+  if (matches.length <= 1) return matches;
+  const aimed = matches.filter((module) => aimedAt(module, text));
+  return aimed.length === 1 ? aimed : matches;
+}
+
+function pickModule(modules: Module[], text: string, titles: string[], searchText: string) {
+  const primary = destinationModule(modules, searchText);
+  if (primary.length === 1) return primary;
+  const secondary = destinationModule(modules, withoutTitles(text, titles));
+  if (secondary.length === 1) return secondary;
+  return primary.length > 0 ? primary : secondary;
+}
+
+function leftoverTitles(text: string, module: Module) {
+  let rest = text;
+  for (const piece of [module.name, module.code]) {
+    if (!piece) continue;
+    const pattern = piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    rest = rest.replace(new RegExp(pattern, 'ig'), ' ');
+  }
+  rest = rest
+    .replace(
+      /\b(add|create|insert|put|danna|karanna|karann|kiyala|kiyla|lectures?|lec|notes?|module|ekat|to|for|into|on|please|these|this|the|a|an|with|names?|called|named|me|ee|eka|ganat|walin|mechchara|mechahara)\b/gi,
+      ' ',
+    )
+    .replace(/\b\d+\b/g, ' ');
+  return uniqueTitles(splitNameList(rest));
+}
+
+function generatedTitles(existing: Lecture[], count: number) {
+  const titles: string[] = [];
+  let lectures = existing;
+  for (let index = 0; index < count; index += 1) {
+    const title = nextLectureTitle(lectures);
+    titles.push(title);
+    lectures = [...lectures, { id: 'next', title, status: 'not_read', updatedAt: '' }];
+  }
+  return titles;
+}
+
+function tryAddLectures(modules: Module[], text: string) {
+  if (!wantsNewLectures(text)) return null;
+  const found = titlesFromText(text);
+  const matches = pickModule(modules, text, found.titles, found.searchText);
+  if (matches.length > 1) return ambiguous(matches);
+  if (matches.length === 0) {
+    return 'Tell me the module, then the lecture names. For example: Add lectures to Programming Fundamentals: Lecture 1, Lecture 2, Lecture 3.';
+  }
+  const module = matches[0];
+  const stripTail = (title: string) => {
+    let next = title;
+    for (const piece of [module.name, module.code]) {
+      if (!piece) continue;
+      const pattern = piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      next = next.replace(new RegExp(`\\s+to\\s+${pattern}\\s*$`, 'i'), '').trim();
+    }
+    return next;
+  };
+  let titles = found.titles.map(stripTail).filter((title) => {
+    const key = normalize(title);
+    return key && key !== normalize(module.name) && key !== normalize(module.code);
+  });
+  if (titles.length === 0) {
+    titles = leftoverTitles(text, module).map(stripTail).filter((title) => {
+      const key = normalize(title);
+      return key && key !== normalize(module.name) && key !== normalize(module.code);
+    });
+  }
+  if (titles.length === 0) {
+    const count = mentionedLectureCount(text);
+    if (count === null) {
+      return `List the lecture names for ${moduleTitle(module)}. For example: Add lectures to ${moduleTitle(module)}: Lecture 1, Lecture 2.`;
+    }
+    titles = generatedTitles(module.lectures, count);
+  }
+  if (titles.length > 30) return 'I can add up to 30 lecture notes at once. Send a shorter list.';
+
+  const existingNames = new Set(module.lectures.map((lecture) => normalize(lecture.title)));
+  const added: string[] = [];
+  const already: string[] = [];
+  for (const title of titles) {
+    const key = normalize(title);
+    if (existingNames.has(key)) {
+      already.push(title);
+      continue;
+    }
+    const error = addLecture(module.id, title);
+    if (error) return error;
+    existingNames.add(key);
+    added.push(title);
+  }
+  if (added.length === 0) {
+    return `${moduleTitle(module)} already has ${already.join(', ')}. Nothing new was added.`;
+  }
+  const lines = [
+    `Added ${added.length} lecture ${added.length === 1 ? 'note' : 'notes'} to ${moduleTitle(module)}: ${added.join(', ')}.`,
+    'Open that module and the new lecture names will be there.',
+  ];
+  if (already.length > 0) lines.push(`Already saved: ${already.join(', ')}.`);
+  return lines.join('\n\n');
+}
+
 function firstClassPlan(credits: number, quality: number) {
   const gpa = credits === 0 ? null : quality / credits;
   if (gpa === null) {
@@ -212,6 +383,8 @@ export function replyTo(modules: Module[], text: string) {
 
   const summary = academicSummary(modules);
   const done = (body: string) => `${body}\n\n${cheer(summary.cgpa)}`;
+  const addedLectures = tryAddLectures(modules, question);
+  if (addedLectures) return done(addedLectures);
   const quality = qualityPoints(modules);
   const matches = findModules(modules, question);
   const firstClass = asksFirstClass(question);
@@ -290,6 +463,6 @@ export function replyTo(modules: Module[], text: string) {
   }
 
   return done(
-    'I can help with your saved modules and grades. Try: "What do I need for a first class?" or "What grade is Computer Networks?"',
+    'I can help with your saved modules and grades, and I can add lecture notes. Try: "Add lectures to Programming Fundamentals: Lecture 1, Lecture 2, Lecture 3."',
   );
 }

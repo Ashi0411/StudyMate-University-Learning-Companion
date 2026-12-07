@@ -39,8 +39,9 @@ Year 1 and Year 2 results are already saved. Years 3 and 4 are ready for new mod
 A new lecture starts as not read. The status buttons are **Read**, **Need Revision**, and **Complete**.
 
 - Not read counts as 0
-- Read and Need Revision each count as half
-- Complete counts as finished
+- Read counts as 25%
+- Need Revision counts as 50%
+- Complete counts as 100%
 
 ## Accounts
 

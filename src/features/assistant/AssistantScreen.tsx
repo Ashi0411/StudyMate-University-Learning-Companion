@@ -21,13 +21,13 @@ type ChatMessage = {
 const suggestions = [
   'What is my CGPA?',
   'What do I need for a first class?',
-  'What grade is Computer Networks?',
+  'Add lectures to Programming Fundamentals: Lecture 1, Lecture 2',
 ];
 
 const welcome: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: 'You have already come a long way. Ask about your CGPA, a module, or a first class. I use your saved grades, and I will keep cheering you on. First class means CGPA 3.70 or above.',
+  text: 'You have already come a long way. Ask about your CGPA, a module, or a first class. You can also add lecture notes by name, for example: Add lectures to Programming Fundamentals: Lecture 1, Lecture 2, Lecture 3. I use your saved grades, and I will keep cheering you on. First class means CGPA 3.70 or above.',
 };
 
 export function AssistantScreen() {
@@ -105,7 +105,7 @@ export function AssistantScreen() {
       <View style={styles.composer}>
         <TextInput
           accessibilityLabel="Message"
-          placeholder="Ask about a module or first class"
+          placeholder="Ask, or add lecture notes to a module"
           placeholderTextColor={colors.textSecondary}
           value={draft}
           onChangeText={setDraft}

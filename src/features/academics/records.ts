@@ -45,7 +45,8 @@ export function readingLabel(status: ReadingStatus) {
 
 export function statusProgress(status: ReadingStatus) {
   if (status === 'complete') return 1;
-  if (status === 'read' || status === 'needs_revision') return 0.5;
+  if (status === 'needs_revision') return 0.5;
+  if (status === 'read') return 0.25;
   return 0;
 }
 

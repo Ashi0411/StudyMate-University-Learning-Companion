@@ -76,6 +76,32 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
     setPendingDeleteId(id);
   }
 
+  function moduleForm(title: string) {
+    if (!draft) return null;
+    return (
+      <Card>
+        <AppText variant="heading" accessibilityRole="header">
+          {title}
+        </AppText>
+        <ModuleForm
+          draft={draft}
+          submitLabel={editingId ? 'Save module' : 'Add module'}
+          error={formError}
+          onChange={(next) => {
+            setDraft(next);
+            setFormError(null);
+          }}
+          onSubmit={saveModule}
+          onCancel={() => {
+            setDraft(null);
+            setEditingId(null);
+            setFormError(null);
+          }}
+        />
+      </Card>
+    );
+  }
+
   return (
     <ScreenContainer edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title }} />
@@ -88,30 +114,7 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
         valueVariant="heading"
       />
 
-      {draft ? (
-        <Card>
-          <AppText variant="heading" accessibilityRole="header">
-            {editingId ? 'Edit module' : 'New module'}
-          </AppText>
-          <ModuleForm
-            draft={draft}
-            submitLabel={editingId ? 'Save module' : 'Add module'}
-            error={formError}
-            onChange={(next) => {
-              setDraft(next);
-              setFormError(null);
-            }}
-            onSubmit={saveModule}
-            onCancel={() => {
-              setDraft(null);
-              setEditingId(null);
-              setFormError(null);
-            }}
-          />
-        </Card>
-      ) : (
-        <Button label="Add module" onPress={openCreate} disabled={!ready} />
-      )}
+      {draft && !editingId ? moduleForm('New module') : <Button label="Add module" onPress={openCreate} disabled={!ready} />}
 
       {!ready ? (
         <Card>
@@ -125,6 +128,7 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
       ) : (
         modules.map((module) => {
           const confirming = pendingDeleteId === module.id;
+          if (editingId === module.id) return <View key={module.id}>{moduleForm('Edit module')}</View>;
           return (
             <Card key={module.id}>
               <Pressable

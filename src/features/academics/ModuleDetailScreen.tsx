@@ -89,6 +89,31 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
     }
   }
 
+  function lectureForm(title: string, editing: boolean) {
+    return (
+      <Card>
+        <AppText variant="heading" accessibilityRole="header">
+          {title}
+        </AppText>
+        <Input label="Lecture title" value={lectureTitle} onChangeText={setLectureTitle} placeholder="Lecture 01" />
+        {lectureError ? <AppText tone="secondary">{lectureError}</AppText> : null}
+        <View style={styles.row}>
+          <Button label={editing ? 'Save lecture' : 'Add lecture'} onPress={saveLecture} style={styles.grow} />
+          <Button
+            label="Cancel"
+            variant="secondary"
+            onPress={() => {
+              setLectureOpen(false);
+              setEditingLectureId(null);
+              setLectureError(null);
+            }}
+            style={styles.grow}
+          />
+        </View>
+      </Card>
+    );
+  }
+
   function confirmDeleteLecture(lectureId: string) {
     if (!module) return;
     if (pendingDeleteId === lectureId) {
@@ -188,30 +213,7 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
             <LectureProgress lectures={module.lectures} />
           </Card>
 
-          {lectureOpen ? (
-            <Card>
-              <AppText variant="heading" accessibilityRole="header">
-                {editingLectureId ? 'Edit lecture' : 'New lecture'}
-              </AppText>
-              <Input label="Lecture title" value={lectureTitle} onChangeText={setLectureTitle} placeholder="Lecture 01" />
-              {lectureError ? <AppText tone="secondary">{lectureError}</AppText> : null}
-              <View style={styles.row}>
-                <Button label={editingLectureId ? 'Save lecture' : 'Add lecture'} onPress={saveLecture} style={styles.grow} />
-                <Button
-                  label="Cancel"
-                  variant="secondary"
-                  onPress={() => {
-                    setLectureOpen(false);
-                    setEditingLectureId(null);
-                    setLectureError(null);
-                  }}
-                  style={styles.grow}
-                />
-              </View>
-            </Card>
-          ) : (
-            <Button label="Add lecture" onPress={() => openLectureForm()} />
-          )}
+          {lectureOpen && !editingLectureId ? lectureForm('New lecture', false) : <Button label="Add lecture" onPress={() => openLectureForm()} />}
 
           {module.lectures.length === 0 ? (
             <Card>
@@ -221,6 +223,9 @@ export function ModuleDetailScreen({ moduleId }: { moduleId: string | null }) {
           ) : (
             module.lectures.map((lecture, index) => {
               const confirming = pendingDeleteId === lecture.id;
+              if (lectureOpen && editingLectureId === lecture.id) {
+                return <View key={lecture.id}>{lectureForm('Edit lecture', true)}</View>;
+              }
               return (
                 <Card key={lecture.id}>
                   <View style={styles.lectureTop}>
