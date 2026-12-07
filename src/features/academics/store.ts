@@ -1,6 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { useAccounts } from '@/features/account/store';
+import { supabase } from '@/services/supabase/client';
+import {
+  mergeAcademicRecords,
+  pullAcademicRecord,
+  pushAcademicRecord,
+  sameAcademicRecord,
+} from '@/services/supabase/recordSync';
 import { readStoredAcademicRecord, writeStoredAcademicRecord } from '@/services/storage/academicRecord';
 
 import { emptyAcademicRecord, moduleDraftError, nextLectureTitle, parseCredits } from './records';
@@ -28,6 +35,9 @@ const listeners = new Set<() => void>();
 let boundAccountId: string | null = null;
 let loadedAccountId: string | null | undefined;
 let generation = 0;
+let acceptCloudPush = false;
+let pendingCloud: AcademicRecord | null = null;
+let cloudTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit(next: AcademicSnapshot) {
   snapshot = next;
@@ -45,6 +55,53 @@ function remember(record: AcademicRecord) {
       error: 'Your academic record is updated here, but it could not be saved on this device.',
     });
   });
+  if (acceptCloudPush) scheduleCloudPush(record);
+}
+
+function scheduleCloudPush(record: AcademicRecord) {
+  pendingCloud = record;
+  if (cloudTimer) return;
+  cloudTimer = setTimeout(() => {
+    cloudTimer = null;
+    const next = pendingCloud;
+    pendingCloud = null;
+    if (next) void sendToCloud(next);
+  }, 700);
+}
+
+async function sendToCloud(record: AcademicRecord) {
+  const accountId = boundAccountId;
+  const pulled = await pullAcademicRecord();
+  if (boundAccountId !== accountId) return;
+  if (pulled.state === 'error' || pulled.state === 'signed-out') return;
+  const merged = pulled.state === 'ready' ? mergeAcademicRecords(record, pulled.record) : record;
+  const saved = await pushAcademicRecord(merged);
+  if (!saved || boundAccountId !== accountId || snapshot.record !== record) return;
+  if (sameAcademicRecord(merged, record)) return;
+  acceptCloudPush = false;
+  emit({ record: merged, ready: true, error: null });
+  await writeStoredAcademicRecord(accountId, merged).catch(() => undefined);
+  acceptCloudPush = true;
+}
+
+async function applyCloud(accountId: string | null, request: number, local: AcademicRecord) {
+  const pulled = await pullAcademicRecord();
+  if (request !== generation || boundAccountId !== accountId) return;
+  if (pulled.state === 'error' || pulled.state === 'signed-out') {
+    acceptCloudPush = false;
+    emit({ record: local, ready: true, error: null });
+    return;
+  }
+  const merged = pulled.state === 'ready' ? mergeAcademicRecords(local, pulled.record) : local;
+  emit({ record: merged, ready: true, error: null });
+  if (!sameAcademicRecord(merged, local)) {
+    await writeStoredAcademicRecord(accountId, merged).catch(() => undefined);
+    if (request !== generation || boundAccountId !== accountId) return;
+  }
+  if (pulled.state === 'empty' || !sameAcademicRecord(merged, pulled.record)) {
+    await pushAcademicRecord(merged);
+  }
+  if (request === generation && boundAccountId === accountId) acceptCloudPush = true;
 }
 
 function createId() {
@@ -79,20 +136,39 @@ export function reloadAcademicRecord(accountId: string | null) {
   const request = ++generation;
   boundAccountId = accountId;
   loadedAccountId = accountId;
+  acceptCloudPush = false;
   emit({ record: emptyAcademicRecord(), ready: false, error: null });
   return readStoredAcademicRecord(accountId)
     .then((record) => {
       if (request !== generation) return;
-      emit({ record, ready: true, error: null });
+      return applyCloud(accountId, request, record);
     })
     .catch(() => {
       if (request !== generation) return;
+      acceptCloudPush = false;
       emit({
         record: emptyAcademicRecord(),
         ready: true,
         error: 'Saved academic records could not be read.',
       });
     });
+}
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (!session) {
+      acceptCloudPush = false;
+      return;
+    }
+    if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
+    if (!snapshot.ready) return;
+    const accountId = boundAccountId;
+    const request = generation;
+    const local = snapshot.record;
+    setTimeout(() => {
+      void applyCloud(accountId, request, local);
+    }, 0);
+  });
 }
 
 export function useAcademicRecord() {
