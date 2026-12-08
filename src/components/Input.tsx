@@ -21,6 +21,8 @@ export function Input({ label, style, onFocus, onBlur, ...props }: InputProps) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.textSecondary}
+        cursorColor={colors.text}
+        selectionColor={colors.primary}
         onFocus={(event) => {
           setFocused(true);
           onFocus?.(event);

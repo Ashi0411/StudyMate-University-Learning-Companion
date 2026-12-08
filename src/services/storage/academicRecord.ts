@@ -60,7 +60,7 @@ function parseRaw(raw: string | null): AcademicRecord {
 }
 
 function hasAcademicData(record: AcademicRecord) {
-  return record.modules.length > 0 || record.activities.length > 0;
+  return record.modules.length > 0 || record.activities.length > 0 || (record.removedModuleIds?.length ?? 0) > 0;
 }
 
 function storageKey(accountId: string | null) {

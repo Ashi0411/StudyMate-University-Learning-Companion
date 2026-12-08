@@ -64,16 +64,12 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
   }
 
   function confirmDelete(id: string) {
-    if (pendingDeleteId === id) {
-      deleteModule(id);
-      if (editingId === id) {
-        setDraft(null);
-        setEditingId(null);
-      }
-      setPendingDeleteId(null);
-      return;
+    deleteModule(id);
+    if (editingId === id) {
+      setDraft(null);
+      setEditingId(null);
     }
-    setPendingDeleteId(id);
+    setPendingDeleteId(null);
   }
 
   function moduleForm(title: string) {
@@ -181,7 +177,7 @@ export function SemesterScreen({ year, semester }: { year: YearNumber | null; se
                     accessibilityLabel={`Delete ${module.name}`}
                     size="compact"
                     variant="secondary"
-                    onPress={() => confirmDelete(module.id)}
+                    onPress={() => setPendingDeleteId(module.id)}
                   />
                 </View>
               )}

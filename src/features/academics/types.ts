@@ -54,6 +54,7 @@ export type AcademicActivity = {
 export type AcademicRecord = {
   modules: Module[];
   activities: AcademicActivity[];
+  removedModuleIds: string[];
 };
 
 export type ModuleDraft = {

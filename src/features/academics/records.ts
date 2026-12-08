@@ -213,14 +213,23 @@ function isActivity(value: unknown): value is AcademicActivity {
   );
 }
 
+function removedModuleIdsFrom(value: unknown) {
+  if (!value || typeof value !== 'object') return [];
+  const ids = (value as { removedModuleIds?: unknown }).removedModuleIds;
+  if (!Array.isArray(ids)) return [];
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+}
+
 export function emptyAcademicRecord(): AcademicRecord {
-  return { modules: [], activities: [] };
+  return { modules: [], activities: [], removedModuleIds: [] };
 }
 
 export function parseAcademicRecord(value: unknown): AcademicRecord {
   if (!value || typeof value !== 'object') return emptyAcademicRecord();
   const record = value as AcademicRecord;
-  const modules = Array.isArray(record.modules) ? record.modules.filter(isModule) : [];
+  const removedModuleIds = removedModuleIdsFrom(value);
+  const removed = new Set(removedModuleIds);
+  const modules = (Array.isArray(record.modules) ? record.modules.filter(isModule) : []).filter((module) => !removed.has(module.id));
   const activities = Array.isArray(record.activities) ? record.activities.filter(isActivity).slice(0, 20) : [];
-  return { modules, activities };
+  return { modules, activities, removedModuleIds };
 }

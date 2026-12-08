@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Dimensions,
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-  type KeyboardEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -20,6 +9,8 @@ import { radius, spacing } from '@/constants/theme';
 import { StorageNotice } from '@/features/academics/parts';
 import { useAcademicRecord } from '@/features/academics/store';
 import { useAppTheme } from '@/hooks/useAppTheme';
+
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 
 import { replyTo } from './answer';
 
@@ -32,23 +23,13 @@ type ChatMessage = {
 const suggestions = [
   'What is my CGPA?',
   'What do I need for a first class?',
-  'Add lectures to Programming Fundamentals: Lecture 1, Lecture 2',
+  'Add lecture notes 1-10 to Programming Fundamentals',
 ];
-
-function keyboardOverlap(event: KeyboardEvent) {
-  const screenHeight = Dimensions.get('screen').height;
-  const fromScreen = screenHeight - event.endCoordinates.screenY;
-  const candidates = [fromScreen, event.endCoordinates.height].filter(
-    (value) => value > 0 && value < screenHeight * 0.75,
-  );
-  if (candidates.length === 0) return 0;
-  return Math.max(...candidates);
-}
 
 const welcome: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: 'You have already come a long way. Ask about your CGPA, a module, or a first class. You can also add lecture notes by name, for example: Add lectures to Programming Fundamentals: Lecture 1, Lecture 2, Lecture 3. I use your saved grades, and I will keep cheering you on. First class means CGPA 3.70 or above.',
+  text: 'You have already come a long way. Ask about your CGPA, a module, or a first class. You can add lecture notes by name, or say: Add lecture notes 1-10 to Programming Fundamentals. I use your saved grades, and I will keep cheering you on. First class means CGPA 3.70 or above.',
 };
 
 export function AssistantScreen() {
@@ -58,24 +39,11 @@ export function AssistantScreen() {
   const nextId = useRef(0);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([welcome]);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const keyboardInset = useKeyboardInset();
 
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
-  }, [messages, keyboardHeight]);
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvent, (event) => {
-      setKeyboardHeight(keyboardOverlap(event));
-    });
-    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  }, [messages, keyboardInset]);
 
   function send(text?: string) {
     const question = (text ?? draft).trim();
@@ -96,7 +64,7 @@ export function AssistantScreen() {
     <ScreenContainer scroll={false} edges={['top', 'left', 'right']}>
       <Header title="Assistant" subtitle="Honest answers, and encouragement." />
       <StorageNotice message={academic.error} />
-      <View style={[styles.chat, { marginBottom: keyboardHeight }]}>
+      <View style={styles.chat}>
       <ScrollView
         ref={scroller}
         style={styles.thread}
@@ -120,7 +88,7 @@ export function AssistantScreen() {
           );
         })}
       </ScrollView>
-      {keyboardHeight === 0 ? (
+      {keyboardInset === 0 ? (
       <View style={styles.suggestions}>
         {suggestions.map((suggestion) => (
           <Pressable
@@ -147,6 +115,8 @@ export function AssistantScreen() {
           placeholderTextColor={colors.textSecondary}
           value={draft}
           onChangeText={setDraft}
+          cursorColor={colors.text}
+          selectionColor={colors.primary}
           onSubmitEditing={() => send()}
           returnKeyType="send"
           style={[

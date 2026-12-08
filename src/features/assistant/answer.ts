@@ -158,7 +158,7 @@ function splitNameList(raw: string) {
   return raw
     .split(/\r?\n|,|;|\band\b/i)
     .map((part) => part.replace(/^\s*(?:\d+[\.)]|[-*])\s*/, '').replace(/[.,;]+$/g, '').trim())
-    .filter((part) => part.length > 1 && part.length <= 80)
+    .filter((part) => (part.length > 1 || /^\d{1,2}$/.test(part)) && part.length <= 80)
     .filter((part) => !/^(to|for|into|on|in|the|a|an|module|please)$/i.test(part))
     .filter((part) => !/^to\s+/i.test(part));
 }
@@ -245,6 +245,22 @@ function leftoverTitles(text: string, module: Module) {
   return uniqueTitles(splitNameList(rest));
 }
 
+function rangedLectureTitles(text: string) {
+  const match = text.match(/(\d{1,2})\s*(?:-|–|—|−|to|sita|සිට)\s*(\d{1,2})/i);
+  if (!match) return null;
+  let start = Number(match[1]);
+  let end = Number(match[2]);
+  if (end < start) {
+    const swap = start;
+    start = end;
+    end = swap;
+  }
+  if (start < 1 || end > 30 || end - start > 29) return null;
+  const titles: string[] = [];
+  for (let number = start; number <= end; number += 1) titles.push(String(number));
+  return titles;
+}
+
 function generatedTitles(existing: Lecture[], count: number) {
   const titles: string[] = [];
   let lectures = existing;
@@ -265,6 +281,7 @@ function tryAddLectures(modules: Module[], text: string) {
     return 'Tell me the module, then the lecture names. For example: Add lectures to Programming Fundamentals: Lecture 1, Lecture 2, Lecture 3.';
   }
   const module = matches[0];
+  const range = rangedLectureTitles(text);
   const stripTail = (title: string) => {
     let next = title;
     for (const piece of [module.name, module.code]) {
@@ -274,10 +291,12 @@ function tryAddLectures(modules: Module[], text: string) {
     }
     return next;
   };
-  let titles = found.titles.map(stripTail).filter((title) => {
-    const key = normalize(title);
-    return key && key !== normalize(module.name) && key !== normalize(module.code);
-  });
+  let titles = range
+    ? range
+    : found.titles.map(stripTail).filter((title) => {
+        const key = normalize(title);
+        return key && key !== normalize(module.name) && key !== normalize(module.code);
+      });
   if (titles.length === 0) {
     titles = leftoverTitles(text, module).map(stripTail).filter((title) => {
       const key = normalize(title);

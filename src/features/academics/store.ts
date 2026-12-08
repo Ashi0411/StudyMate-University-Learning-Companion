@@ -74,10 +74,11 @@ async function sendToCloud(record: AcademicRecord) {
   const pulled = await pullAcademicRecord();
   if (boundAccountId !== accountId) return;
   if (pulled.state === 'error' || pulled.state === 'signed-out') return;
-  const merged = pulled.state === 'ready' ? mergeAcademicRecords(record, pulled.record) : record;
+  const base = snapshot.ready ? snapshot.record : record;
+  const merged = pulled.state === 'ready' ? mergeAcademicRecords(base, pulled.record) : base;
   const saved = await pushAcademicRecord(merged);
-  if (!saved || boundAccountId !== accountId || snapshot.record !== record) return;
-  if (sameAcademicRecord(merged, record)) return;
+  if (!saved || boundAccountId !== accountId || snapshot.record !== base) return;
+  if (sameAcademicRecord(merged, base)) return;
   acceptCloudPush = false;
   emit({ record: merged, ready: true, error: null });
   await writeStoredAcademicRecord(accountId, merged).catch(() => undefined);
@@ -87,14 +88,15 @@ async function sendToCloud(record: AcademicRecord) {
 async function applyCloud(accountId: string | null, request: number, local: AcademicRecord) {
   const pulled = await pullAcademicRecord();
   if (request !== generation || boundAccountId !== accountId) return;
+  const base = snapshot.ready ? snapshot.record : local;
   if (pulled.state === 'error' || pulled.state === 'signed-out') {
     acceptCloudPush = false;
-    emit({ record: local, ready: true, error: null });
+    emit({ record: base, ready: true, error: null });
     return;
   }
-  const merged = pulled.state === 'ready' ? mergeAcademicRecords(local, pulled.record) : local;
+  const merged = pulled.state === 'ready' ? mergeAcademicRecords(base, pulled.record) : base;
   emit({ record: merged, ready: true, error: null });
-  if (!sameAcademicRecord(merged, local)) {
+  if (!sameAcademicRecord(merged, base)) {
     await writeStoredAcademicRecord(accountId, merged).catch(() => undefined);
     if (request !== generation || boundAccountId !== accountId) return;
   }
@@ -108,10 +110,16 @@ function createId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function withActivity(record: AcademicRecord, activity: Omit<AcademicActivity, 'id' | 'at'>, modules: Module[]) {
+function withActivity(
+  record: AcademicRecord,
+  activity: Omit<AcademicActivity, 'id' | 'at'>,
+  modules: Module[],
+  removedModuleIds: string[] = record.removedModuleIds ?? [],
+) {
   const next: AcademicRecord = {
     modules,
     activities: [{ ...activity, id: createId(), at: new Date().toISOString() }, ...record.activities].slice(0, 20),
+    removedModuleIds,
   };
   remember(next);
 }
@@ -262,6 +270,8 @@ export function updateModule(id: string, draft: ModuleDraft) {
 export function deleteModule(id: string) {
   const current = snapshot.record.modules.find((module) => module.id === id);
   if (!snapshot.ready || !current) return;
+  const existingRemoved = snapshot.record.removedModuleIds ?? [];
+  const removedModuleIds = existingRemoved.includes(id) ? existingRemoved : [...existingRemoved, id];
   withActivity(
     snapshot.record,
     {
@@ -271,6 +281,7 @@ export function deleteModule(id: string) {
       moduleId: null,
     },
     snapshot.record.modules.filter((module) => module.id !== id),
+    removedModuleIds,
   );
 }
 

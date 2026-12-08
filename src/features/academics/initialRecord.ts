@@ -54,5 +54,5 @@ const modules: Module[] = [
 ];
 
 export function initialAcademicRecord(): AcademicRecord {
-  return { modules, activities: [] };
+  return { modules, activities: [], removedModuleIds: [] };
 }
