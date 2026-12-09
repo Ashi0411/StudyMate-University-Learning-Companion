@@ -1,4 +1,4 @@
-import { parseAcademicRecord } from '@/features/academics/records';
+import { lectureRemovalKey, parseAcademicRecord } from '@/features/academics/records';
 import type { AcademicRecord, Lecture, Module } from '@/features/academics/types';
 
 import { supabase } from './client';
@@ -15,10 +15,10 @@ function lectureKey(lecture: Lecture) {
   return lecture.title.trim().toLowerCase();
 }
 
-function mergeLectures(local: Lecture[], remote: Lecture[]) {
+function mergeLectures(moduleId: string, local: Lecture[], remote: Lecture[], removed: Set<string>) {
   const merged = new Map<string, Lecture>();
-  for (const lecture of local) merged.set(lectureKey(lecture), lecture);
-  for (const lecture of remote) {
+  for (const lecture of [...local, ...remote]) {
+    if (removed.has(lectureRemovalKey(moduleId, lecture.title))) continue;
     const key = lectureKey(lecture);
     const current = merged.get(key);
     if (!current || lecture.updatedAt > current.updatedAt) merged.set(key, lecture);
@@ -26,17 +26,22 @@ function mergeLectures(local: Lecture[], remote: Lecture[]) {
   return [...merged.values()];
 }
 
-function combineModule(local: Module, remote: Module): Module {
+function combineModule(local: Module, remote: Module, removed: Set<string>): Module {
   const newer = local.updatedAt >= remote.updatedAt ? local : remote;
-  return { ...newer, lectures: mergeLectures(local.lectures, remote.lectures) };
+  return { ...newer, lectures: mergeLectures(local.id, local.lectures, remote.lectures, removed) };
 }
 
 function removedIds(record: AcademicRecord) {
   return record.removedModuleIds ?? [];
 }
 
+function removedLectureKeys(record: AcademicRecord) {
+  return record.removedLectureKeys ?? [];
+}
+
 export function mergeAcademicRecords(local: AcademicRecord, remote: AcademicRecord): AcademicRecord {
   const removed = new Set([...removedIds(local), ...removedIds(remote)]);
+  const removedLectures = new Set([...removedLectureKeys(local), ...removedLectureKeys(remote)]);
   const remoteById = new Map(remote.modules.map((module) => [module.id, module]));
   const seen = new Set<string>();
   const modules: Module[] = [];
@@ -44,11 +49,18 @@ export function mergeAcademicRecords(local: AcademicRecord, remote: AcademicReco
     if (removed.has(module.id)) continue;
     seen.add(module.id);
     const other = remoteById.get(module.id);
-    modules.push(other ? combineModule(module, other) : module);
+    const combined = other ? combineModule(module, other, removedLectures) : module;
+    modules.push({
+      ...combined,
+      lectures: combined.lectures.filter((lecture) => !removedLectures.has(lectureRemovalKey(module.id, lecture.title))),
+    });
   }
   for (const module of remote.modules) {
     if (seen.has(module.id) || removed.has(module.id)) continue;
-    modules.push(module);
+    modules.push({
+      ...module,
+      lectures: module.lectures.filter((lecture) => !removedLectures.has(lectureRemovalKey(module.id, lecture.title))),
+    });
   }
   const activities = [...local.activities];
   const activityIds = new Set(activities.map((activity) => activity.id));
@@ -58,7 +70,12 @@ export function mergeAcademicRecords(local: AcademicRecord, remote: AcademicReco
     activities.push(activity);
   }
   activities.sort((left, right) => (left.at < right.at ? 1 : left.at > right.at ? -1 : 0));
-  return { modules, activities: activities.slice(0, 20), removedModuleIds: [...removed] };
+  return {
+    modules,
+    activities: activities.slice(0, 20),
+    removedModuleIds: [...removed],
+    removedLectureKeys: [...removedLectures].slice(0, 300),
+  };
 }
 
 export function sameAcademicRecord(left: AcademicRecord, right: AcademicRecord) {

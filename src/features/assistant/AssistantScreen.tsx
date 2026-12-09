@@ -64,7 +64,7 @@ export function AssistantScreen() {
     <ScreenContainer scroll={false} edges={['top', 'left', 'right']}>
       <Header title="Assistant" subtitle="Honest answers, and encouragement." />
       <StorageNotice message={academic.error} />
-      <View style={styles.chat}>
+      <View style={[styles.chat, { marginBottom: keyboardInset }]}>
       <ScrollView
         ref={scroller}
         style={styles.thread}

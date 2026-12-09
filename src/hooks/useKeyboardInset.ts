@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Dimensions, Keyboard, Platform, type KeyboardEvent } from 'react-native';
 
 function coveredHeight(event: KeyboardEvent, baseline: number) {
-  const keyboard = Math.max(event.endCoordinates.height, baseline - event.endCoordinates.screenY);
+  const fromBottom = baseline - event.endCoordinates.screenY;
+  const keyboard = Math.max(event.endCoordinates.height, fromBottom > 0 ? fromBottom : 0);
   const shrunk = Math.max(0, baseline - Dimensions.get('window').height);
-  return Math.max(0, Math.round(keyboard - shrunk));
+  if (keyboard <= 0) return 0;
+  if (shrunk > keyboard * 0.65) return 0;
+  return Math.round(keyboard);
 }
 
 export function useKeyboardInset() {

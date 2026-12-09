@@ -142,7 +142,7 @@ function moduleTitle(module: Module) {
 
 function wantsNewLectures(text: string) {
   const hasAdd = /\b(add|create|insert|put|danna|karanna|karann)\b/i.test(text);
-  const hasLecture = /\b(lectures?|lec(?:ture)?\s*notes?|lecture\s*notes?|notes)\b/i.test(text);
+  const hasLecture = /\b((?:ke)?lectures?|lec(?:ture)?\s*notes?|lecture\s*notes?|notes)\b/i.test(text);
   return hasAdd && hasLecture;
 }
 
@@ -257,7 +257,7 @@ function rangedLectureTitles(text: string) {
   }
   if (start < 1 || end > 30 || end - start > 29) return null;
   const titles: string[] = [];
-  for (let number = start; number <= end; number += 1) titles.push(String(number));
+  for (let number = start; number <= end; number += 1) titles.push(`Lecture ${number}`);
   return titles;
 }
 

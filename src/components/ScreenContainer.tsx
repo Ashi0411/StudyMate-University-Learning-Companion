@@ -1,5 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Dimensions,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView, type Edges } from 'react-native-safe-area-context';
 
 import { AppLogo } from '@/components/AppLogo';
@@ -28,9 +38,10 @@ export function ScreenContainer({
   const showMenu = menu ?? (Array.isArray(edges) && edges.includes('top'));
   const keyboardInset = useKeyboardInset();
   const scroller = useRef<ScrollViewInstance>(null);
+  const scrollOffset = useRef(0);
 
   useEffect(() => {
-    if (keyboardInset <= 0) return undefined;
+    if (!scroll || keyboardInset <= 0) return undefined;
     const frame = requestAnimationFrame(() => {
       if (Platform.OS === 'web') {
         if (typeof document === 'undefined') return;
@@ -39,25 +50,20 @@ export function ScreenContainer({
         return;
       }
       const input = TextInput.State.currentlyFocusedInput?.();
-      const scroll = scroller.current;
-      if (!input || !scroll || !('measureLayout' in input)) return;
-      const measurable = input as unknown as {
-        measureLayout: (
-          relativeTo: ScrollViewInstance,
-          onSuccess: (x: number, y: number, width: number, height: number) => void,
-          onFail: () => void,
-        ) => void;
-      };
-      measurable.measureLayout(
-        scroll,
-        (_x, y) => scroll.scrollTo({ y: Math.max(0, y - spacing.lg), animated: true }),
-        () => undefined,
-      );
+      const scrollView = scroller.current;
+      if (!input || !scrollView || typeof input.measureInWindow !== 'function') return;
+      input.measureInWindow((_x, y, _width, height) => {
+        const visibleBottom = Dimensions.get('window').height - keyboardInset - spacing.lg;
+        const overflow = y + height - visibleBottom;
+        if (overflow > 0) {
+          scrollView.scrollTo({ y: scrollOffset.current + overflow + spacing.md, animated: true });
+        }
+      });
     });
     return () => cancelAnimationFrame(frame);
-  }, [keyboardInset]);
+  }, [keyboardInset, scroll]);
 
-  const lifted = keyboardInset > 0 ? { paddingBottom: spacing.xxl + keyboardInset } : null;
+  const lifted = scroll && keyboardInset > 0 ? { paddingBottom: spacing.xxl + keyboardInset } : null;
 
   return (
     <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: colors.background }]}>
@@ -72,7 +78,11 @@ export function ScreenContainer({
           style={styles.fill}
           contentContainerStyle={[styles.content, styles.contentUnderMenu, lifted, contentStyle]}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive">
+          keyboardDismissMode="interactive"
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y;
+          }}>
           {children}
         </ScrollView>
       ) : (

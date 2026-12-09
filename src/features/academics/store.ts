@@ -10,7 +10,7 @@ import {
 } from '@/services/supabase/recordSync';
 import { readStoredAcademicRecord, writeStoredAcademicRecord } from '@/services/storage/academicRecord';
 
-import { emptyAcademicRecord, moduleDraftError, nextLectureTitle, parseCredits } from './records';
+import { emptyAcademicRecord, lectureRemovalKey, moduleDraftError, nextLectureTitle, parseCredits } from './records';
 import type {
   AcademicActivity,
   AcademicRecord,
@@ -115,11 +115,13 @@ function withActivity(
   activity: Omit<AcademicActivity, 'id' | 'at'>,
   modules: Module[],
   removedModuleIds: string[] = record.removedModuleIds ?? [],
+  removedLectureKeys: string[] = record.removedLectureKeys ?? [],
 ) {
   const next: AcademicRecord = {
     modules,
     activities: [{ ...activity, id: createId(), at: new Date().toISOString() }, ...record.activities].slice(0, 20),
     removedModuleIds,
+    removedLectureKeys,
   };
   remember(next);
 }
@@ -299,6 +301,7 @@ export function addLecture(moduleId: string, title: string) {
     lectures: [...current.lectures, lecture],
     updatedAt: now,
   };
+  const restoredKey = lectureRemovalKey(moduleId, name);
   withActivity(
     snapshot.record,
     {
@@ -308,6 +311,8 @@ export function addLecture(moduleId: string, title: string) {
       moduleId: current.id,
     },
     snapshot.record.modules.map((module) => (module.id === moduleId ? next : module)),
+    snapshot.record.removedModuleIds ?? [],
+    (snapshot.record.removedLectureKeys ?? []).filter((key) => key !== restoredKey),
   );
   return null;
 }
@@ -326,6 +331,12 @@ export function updateLecture(moduleId: string, lectureId: string, title: string
     updatedAt: now,
     lectures: current.lectures.map((item) => (item.id === lectureId ? { ...item, title: name, updatedAt: now } : item)),
   };
+  const previousKey = lectureRemovalKey(moduleId, lecture.title);
+  const nextKey = lectureRemovalKey(moduleId, name);
+  const removedLectureKeys = [
+    ...(snapshot.record.removedLectureKeys ?? []).filter((key) => key !== nextKey),
+    ...(previousKey === nextKey ? [] : [previousKey]),
+  ];
   withActivity(
     snapshot.record,
     {
@@ -335,6 +346,8 @@ export function updateLecture(moduleId: string, lectureId: string, title: string
       moduleId: current.id,
     },
     snapshot.record.modules.map((module) => (module.id === moduleId ? next : module)),
+    snapshot.record.removedModuleIds ?? [],
+    removedLectureKeys,
   );
   return null;
 }
@@ -373,6 +386,8 @@ export function deleteLecture(moduleId: string, lectureId: string) {
     updatedAt: now,
     lectures: current.lectures.filter((item) => item.id !== lectureId),
   };
+  const removedKey = lectureRemovalKey(moduleId, lecture.title);
+  const existingRemoved = snapshot.record.removedLectureKeys ?? [];
   withActivity(
     snapshot.record,
     {
@@ -382,6 +397,8 @@ export function deleteLecture(moduleId: string, lectureId: string) {
       moduleId: current.id,
     },
     snapshot.record.modules.map((module) => (module.id === moduleId ? next : module)),
+    snapshot.record.removedModuleIds ?? [],
+    existingRemoved.includes(removedKey) ? existingRemoved : [...existingRemoved, removedKey],
   );
 }
 

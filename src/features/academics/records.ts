@@ -220,16 +220,39 @@ function removedModuleIdsFrom(value: unknown) {
   return [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))];
 }
 
+function removedLectureKeysFrom(value: unknown) {
+  if (!value || typeof value !== 'object') return [];
+  const keys = (value as { removedLectureKeys?: unknown }).removedLectureKeys;
+  if (!Array.isArray(keys)) return [];
+  return [...new Set(keys.filter((key): key is string => typeof key === 'string' && key.length > 0))].slice(0, 300);
+}
+
+export function lectureRemovalKey(moduleId: string, title: string) {
+  return `${moduleId}:${title.trim().toLowerCase()}`;
+}
+
+function withoutRemovedLectures(modules: Module[], removed: Set<string>) {
+  return modules.map((module) => ({
+    ...module,
+    lectures: module.lectures.filter((lecture) => !removed.has(lectureRemovalKey(module.id, lecture.title))),
+  }));
+}
+
 export function emptyAcademicRecord(): AcademicRecord {
-  return { modules: [], activities: [], removedModuleIds: [] };
+  return { modules: [], activities: [], removedModuleIds: [], removedLectureKeys: [] };
 }
 
 export function parseAcademicRecord(value: unknown): AcademicRecord {
   if (!value || typeof value !== 'object') return emptyAcademicRecord();
   const record = value as AcademicRecord;
   const removedModuleIds = removedModuleIdsFrom(value);
-  const removed = new Set(removedModuleIds);
-  const modules = (Array.isArray(record.modules) ? record.modules.filter(isModule) : []).filter((module) => !removed.has(module.id));
+  const removedLectureKeys = removedLectureKeysFrom(value);
+  const removedModules = new Set(removedModuleIds);
+  const removedLectures = new Set(removedLectureKeys);
+  const modules = withoutRemovedLectures(
+    (Array.isArray(record.modules) ? record.modules.filter(isModule) : []).filter((module) => !removedModules.has(module.id)),
+    removedLectures,
+  );
   const activities = Array.isArray(record.activities) ? record.activities.filter(isActivity).slice(0, 20) : [];
-  return { modules, activities, removedModuleIds };
+  return { modules, activities, removedModuleIds, removedLectureKeys };
 }
